@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 家庭任務存摺：房間文件 artifacts/<appId>/public/data/family_rooms/<8碼房間代碼>
+    match /artifacts/{appId}/public/data/family_rooms/{roomCode} {
+      // 只能用確切代碼讀單一房間，不允許列出/枚舉所有房間
+      allow get: if request.auth != null;
+      allow list: if false;
+      // 建立與更新需匿名登入身分；刪除不開放（避免房間被路人刪掉）
+      allow create, update: if request.auth != null;
+      allow delete: if false;
+    }
+    // 其餘路徑一律拒絕
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

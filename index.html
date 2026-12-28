@@ -1174,6 +1174,18 @@
 
   <!-- ================= 核心同步腳本（零阻塞初始化 ＋ 背景 3 秒逾時雲端連線） ================= -->
   <script>
+    // Firebase 設定（2026-12-28 接入；Web 設定為公開識別資訊，存取控制靠 Firestore Rules + 匿名登入）
+    window.__app_id = 'family-study-passbook';
+    window.__firebase_config = {
+      apiKey: "AIzaSyC8E-dNURf5fhrIbj_0oNCBHl4xRZkOqlA",
+      authDomain: "family-study-passbook.firebaseapp.com",
+      projectId: "family-study-passbook",
+      storageBucket: "family-study-passbook.firebasestorage.app",
+      messagingSenderId: "124655147588",
+      appId: "1:124655147588:web:e9097cf0a5a74ad167fa11"
+    };
+  </script>
+  <script>
     (function () {
       'use strict';
 
