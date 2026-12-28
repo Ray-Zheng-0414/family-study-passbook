@@ -1,0 +1,2682 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#FAF8F4" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="家庭任務存摺" />
+  <title>家庭任務存摺 ＆ 專注學習看板</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23F5EFE6'/%3E%3Crect x='18' y='16' width='64' height='68' rx='12' fill='%23FFFFFF' stroke='%23D97706' stroke-width='5'/%3E%3Ccircle cx='50' cy='46' r='16' fill='%23FEF3C7' stroke='%23D97706' stroke-width='4'/%3E%3Cpath d='M50 37v10l7 4' stroke='%23B45309' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3Crect x='30' y='70' width='40' height='6' rx='3' fill='%23059669'/%3E%3C/svg%3E" />
+  <style>
+    /* ================= 100% 純內嵌零依賴樣式系統 ================= */
+    :root {
+      --bg: #FAF8F4;
+      --surface: #FFFFFF;
+      --surface-soft: #F5F2EB;
+      --border: #E7E2D8;
+      --text: #292524;
+      --text-muted: #78716C;
+      --primary: #4F46E5;
+      --primary-hover: #4338CA;
+      --primary-soft: #EEF2FF;
+      --amber: #D97706;
+      --amber-soft: #FEF3C7;
+      --emerald: #059669;
+      --emerald-soft: #ECFDF5;
+      --rose: #E11D48;
+      --rose-soft: #FFF1F2;
+      --dark: #1C1917;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 4px 16px rgba(41, 37, 36, 0.06);
+      --shadow-lg: 0 12px 32px rgba(41, 37, 36, 0.12);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .hidden { display: none !important; }
+    button, input, select { font-family: inherit; }
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    /* 頂部雲端狀態列 */
+    .status-bar {
+      display: flex;
+      justify-content: center;
+      padding: 10px 12px 4px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .status-pill.connecting { background: var(--amber-soft); color: #92400E; border-color: #FDE68A; }
+    .status-pill.online { background: var(--emerald-soft); color: #065F46; border-color: #A7F3D0; }
+    .status-pill.offline { background: #F5F5F4; color: #57534E; border-color: #D6D3D1; }
+
+    /* Toast */
+    #toast-container {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      width: 92%;
+      max-width: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #FFF;
+      background: var(--dark);
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+      animation: popIn 0.18s ease-out;
+    }
+    .toast.success { background: var(--emerald); }
+    .toast.error { background: var(--rose); }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95) translateY(-4px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* 共用容器與卡片 */
+    .center-wrap {
+      min-height: calc(100vh - 48px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+    .home-card {
+      width: 100%;
+      max-width: 480px;
+      padding: 24px 20px;
+      animation: popIn 0.2s ease-out;
+    }
+    .logo-box {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 14px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #FEF3C7, #D1FAE5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+    }
+    h1, h2, h3, h4 { margin: 0; font-weight: 900; color: var(--text); }
+    p { margin: 0; }
+    .text-center { text-align: center; }
+    .text-muted { color: var(--text-muted); }
+    .text-sm { font-size: 13px; }
+    .text-xs { font-size: 12px; }
+    .mt-1 { margin-top: 4px; }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+    .mt-4 { margin-top: 16px; }
+    .mb-2 { margin-bottom: 8px; }
+    .mb-3 { margin-bottom: 12px; }
+    .mb-4 { margin-bottom: 16px; }
+
+    /* 按鈕樣式 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 18px;
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      font-weight: 800;
+      width: 100%;
+    }
+    .btn-sm { padding: 8px 12px; font-size: 12px; border-radius: var(--radius-sm); width: auto; }
+    .btn-dark { background: var(--dark); color: #FFF; }
+    .btn-primary { background: var(--primary); color: #FFF; }
+    .btn-emerald { background: var(--emerald); color: #FFF; }
+    .btn-emerald-soft { background: var(--emerald-soft); color: #065F46; border: 2px solid #A7F3D0; }
+    .btn-amber { background: var(--amber); color: #FFF; }
+    .btn-rose { background: var(--rose); color: #FFF; }
+    .btn-soft { background: var(--surface-soft); color: var(--text); border: 1px solid var(--border); }
+
+    /* 表單元素 */
+    .input, .select {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: #FCFBF9;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--primary); background: #FFF; }
+    .label { display: block; font-size: 12px; font-weight: 800; color: var(--text-muted); margin-bottom: 5px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      margin: 4px 0;
+    }
+    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+    .notice {
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .notice-amber { background: var(--amber-soft); color: #78350F; border: 1px solid #FDE68A; }
+    .notice-emerald { background: var(--emerald-soft); color: #065F46; border: 1px solid #A7F3D0; }
+
+    /* 身分選擇網格 */
+    .id-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .id-card {
+      padding: 16px 10px;
+      border-radius: 18px;
+      border: 2px solid var(--border);
+      background: #FCFBF9;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .id-card:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .id-card.parent { background: var(--dark); border-color: var(--dark); color: #FFF; }
+    .id-avatar { font-size: 38px; line-height: 1.1; }
+    .id-name { font-size: 16px; font-weight: 900; }
+    .id-sub { font-size: 11px; font-weight: 700; opacity: 0.75; }
+
+    /* 主應用版面 */
+    #app-screen {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 8px 14px 92px;
+    }
+    .app-header {
+      background: rgba(250, 248, 244, 0.94);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      padding: 10px 0 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .demo-bar {
+      background: var(--emerald);
+      color: #FFF;
+      padding: 10px 14px;
+      border-radius: 14px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .user-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 12px;
+      background: var(--dark);
+      color: #FFF;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .role-tag {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.2);
+    }
+
+    /* 底部固定分頁導覽列（方便單手點擊） */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
+      box-shadow: 0 -4px 16px rgba(0,0,0,0.05);
+    }
+    .nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 6px 2px;
+      border-radius: 12px;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      position: relative;
+    }
+    .nav-item .nav-ic { font-size: 19px; line-height: 1.1; }
+    .nav-item.active { color: var(--primary); background: var(--primary-soft); font-weight: 900; }
+    .badge-dot {
+      position: absolute;
+      top: 2px;
+      right: 12%;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--rose);
+      color: #FFF;
+      font-size: 10px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 統一 4 指標卡片 */
+    .members-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .member-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .member-card.is-me {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+    .me-pill {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #FFF;
+    }
+    .live-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .live-rest { background: #F5F5F4; color: #78716C; }
+    .live-focus { background: var(--emerald-soft); color: #047857; }
+    .live-tablet { background: var(--primary-soft); color: var(--primary); }
+
+    .metrics-4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #F0ECE4;
+    }
+    .metric-box {
+      padding: 8px 10px;
+      border-radius: 12px;
+      text-align: center;
+    }
+    .metric-box.m-pts { background: #FFFBEB; color: #B45309; }
+    .metric-box.m-streak { background: #FFF1F2; color: #BE123C; }
+    .metric-box.m-time { background: #EEF2FF; color: #3730A3; }
+    .metric-box.m-today { background: #ECFDF5; color: #047857; }
+    .metric-lbl { font-size: 11px; font-weight: 700; opacity: 0.85; }
+    .metric-val { font-size: 15px; font-weight: 900; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    /* 番茄鐘圓環 */
+    .timer-wrap {
+      position: relative;
+      width: 228px;
+      height: 228px;
+      margin: 14px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .timer-ring-circle {
+      transition: stroke-dashoffset 0.35s linear;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+    .timer-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .timer-digits {
+      font-size: 46px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -1px;
+      line-height: 1.05;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .preset-btn {
+      padding: 10px 4px;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      background: #FCFBF9;
+      text-align: center;
+    }
+    .preset-btn.active { border-color: var(--primary); background: var(--primary-soft); }
+    .preset-btn.test-btn { border-style: dashed; border-color: #6EE7B7; background: var(--emerald-soft); }
+
+    /* 列表項目 */
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #FCFBF9;
+    }
+    .reward-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .reward-card {
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* 進度條 */
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #E7E5E4;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--emerald);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+    .progress-fill.full { background: var(--rose); }
+
+    /* 平板進行中橫幅 */
+    .tablet-banner {
+      background: var(--primary);
+      color: #FFF;
+      padding: 14px 16px;
+      border-radius: 18px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* 家長子分頁 */
+    .subtabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+    .subtab {
+      flex-shrink: 0;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+    .subtab.active { background: var(--dark); color: #FFF; }
+
+    /* Modal 遮罩 */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(28, 25, 23, 0.65);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-box {
+      background: var(--surface);
+      width: 100%;
+      max-width: 360px;
+      border-radius: 24px;
+      padding: 24px 20px;
+      box-shadow: var(--shadow-lg);
+      animation: popIn 0.18s ease-out;
+    }
+    .pin-dots { display: flex; justify-content: center; gap: 10px; margin: 14px 0; }
+    .pin-dot {
+      width: 44px;
+      height: 48px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: #FCFBF9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 900;
+    }
+    .pin-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .pin-key {
+      padding: 13px 0;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      font-size: 19px;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    /* 全螢幕書桌模式 */
+    .fs-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 110;
+      background: #1C1917;
+      color: #FFF;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 24px;
+    }
+    .fs-digits {
+      font-size: min(22vw, 150px);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    /* 響應式：平板與電腦橫式適配 */
+    @media (min-width: 640px) {
+      .id-grid { grid-template-columns: repeat(3, 1fr); }
+      .members-grid { grid-template-columns: repeat(2, 1fr); }
+      .reward-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-4 { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (min-width: 900px) {
+      .members-grid { grid-template-columns: repeat(3, 1fr); }
+      .desk-layout { display: grid; grid-template-columns: 7fr 5fr; gap: 16px; align-items: start; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toast 通知 -->
+  <div id="toast-container"></div>
+
+  <!-- 頂部非阻塞雲端狀態膠囊 -->
+  <div class="status-bar">
+    <button id="cloud-status-pill" type="button" class="status-pill connecting">
+      <span id="cloud-status-icon">⏳</span>
+      <span id="cloud-status-text">連線中</span>
+    </button>
+  </div>
+
+  <!-- ================= 畫面 1：首頁（零阻塞秒開） ================= -->
+  <div id="welcome-screen" class="center-wrap">
+    <div class="card home-card">
+      <div class="text-center mb-4">
+        <div class="logo-box">🏠</div>
+        <h1 style="font-size: 24px;">家庭任務存摺 ＆ 專注看板</h1>
+        <p class="text-muted text-sm mt-1">統一 4 項公平指標 ✕ 防通膨點數經濟 ✕ 跨裝置同步</p>
+      </div>
+
+      <!-- 主選單 -->
+      <div id="welcome-main-view" class="stack">
+        <button id="btn-enter-demo" type="button" class="btn btn-emerald-soft">
+          <span>🧪</span><span>5 秒沙盒體驗模式（免建房秒玩）</span>
+        </button>
+
+        <button id="btn-open-wizard" type="button" class="btn btn-dark">
+          <span>✨</span><span>建立新家庭房間（8 碼專屬代碼）</span>
+        </button>
+
+        <div class="divider">或輸入 8 碼代碼加入現有家庭</div>
+
+        <div class="row">
+          <input id="input-room-code" class="input" type="text" maxlength="8" placeholder="輸入 8 碼房間代碼" style="text-align:center; letter-spacing: 2px; text-transform: uppercase;" />
+          <button id="btn-join-room" type="button" class="btn btn-primary" style="width: auto; white-space: nowrap; padding: 11px 20px;">加入</button>
+        </div>
+
+        <div class="notice notice-amber">
+          🛡️ <strong>免填個資提醒：</strong>名稱請使用綽號（如大哥、小弟），勿填真實姓名或學校。沙盒體驗測試密碼：大哥 <b>1111</b>、二哥 <b>2222</b>、小弟 <b>3333</b>、家長 <b>1234</b>。
+        </div>
+
+        <div class="text-center mt-1">
+          <button id="btn-reset-cache" type="button" class="text-xs text-muted" style="text-decoration: underline;">
+            🧹 清除本機快取重設
+          </button>
+        </div>
+      </div>
+
+      <!-- 建房精靈 -->
+      <div id="welcome-wizard-view" class="hidden stack">
+        <div class="row-between" style="border-bottom: 1px solid var(--border); padding-bottom: 10px;">
+          <h2 style="font-size: 18px;">✨ 建立新家庭房間</h2>
+          <button id="btn-wizard-back" type="button" class="btn btn-soft btn-sm">← 返回</button>
+        </div>
+
+        <div>
+          <label class="label">1. 家庭名稱（綽號即可）</label>
+          <input id="wiz-family-name" class="input" type="text" maxlength="16" value="快樂學習小窩" />
+        </div>
+
+        <div>
+          <label class="label">2. 設定家長管理密碼（4 位數字，禁止 0000）</label>
+          <div class="grid-2">
+            <input id="wiz-pin-1" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="4 位數字" style="text-align:center; letter-spacing:4px;" />
+            <input id="wiz-pin-2" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="再次確認" style="text-align:center; letter-spacing:4px;" />
+          </div>
+        </div>
+
+        <div>
+          <div class="row-between mb-2">
+            <label class="label" style="margin:0;">3. 小孩設定（1～6 位，選填 4 碼 PIN）</label>
+            <button id="btn-wiz-add-member" type="button" class="btn btn-emerald-soft btn-sm">+ 新增</button>
+          </div>
+          <div id="wiz-members-list" class="stack" style="max-height: 210px; overflow-y: auto;"></div>
+        </div>
+
+        <button id="btn-wizard-submit" type="button" class="btn btn-dark">確認建立家庭房間 🚀</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 畫面 2：兩步驟身分選擇 ================= -->
+  <div id="identity-screen" class="hidden center-wrap">
+    <div class="card" style="width: 100%; max-width: 580px; animation: popIn 0.2s ease-out;">
+      <div class="row-between" style="border-bottom: 1px solid var(--border); padding-bottom: 12px;">
+        <div>
+          <div id="id-screen-room-badge" class="text-xs" style="color: var(--primary); font-weight: 800;">房間代碼：--------</div>
+          <h2 id="id-screen-family-name" style="font-size: 20px; margin-top: 2px;">請選擇你的身分</h2>
+        </div>
+        <button id="btn-id-leave-room" type="button" class="btn btn-soft btn-sm">← 返回首頁</button>
+      </div>
+
+      <p class="text-xs text-muted mt-3">選擇本人頭像登入後，僅能操作自己的專注、任務與兌換，保護每個人的存摺安全。</p>
+
+      <div id="identity-grid" class="id-grid"></div>
+
+      <div class="row-between mt-4" style="padding: 10px 12px; border-radius: 12px; background: var(--surface-soft);">
+        <label class="row" style="cursor: pointer; font-size: 13px; font-weight: 800;">
+          <input id="chk-remember-identity" type="checkbox" checked style="width: 16px; height: 16px; accent-color: var(--primary);" />
+          <span>在這台裝置記住我的身分</span>
+        </label>
+        <span class="text-xs text-muted">共用平板建議取消</span>
+      </div>
+
+      <div id="id-demo-pins" class="hidden notice notice-emerald mt-3">
+        🧪 <strong>沙盒測試 PIN 碼：</strong>大哥 <b>1111</b> ｜ 二哥 <b>2222</b> ｜ 小弟 <b>3333</b> ｜ 家長 <b>1234</b>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 畫面 3：主應用 ================= -->
+  <div id="app-screen" class="hidden">
+    <!-- 體驗模式橫幅 -->
+    <div id="demo-banner" class="hidden demo-bar">
+      <span>🧪 沙盒模式（大哥 1111 / 二哥 2222 / 小弟 3333 / 家長 1234）</span>
+      <button id="btn-demo-to-real" type="button" class="btn btn-sm" style="background:#FFF; color:#065F46;">正式建房 →</button>
+    </div>
+
+    <!-- 頂部列 -->
+    <header class="app-header">
+      <div class="row-between">
+        <div class="row">
+          <span style="font-size: 24px;">📒</span>
+          <div>
+            <div id="header-family-title" style="font-weight: 900; font-size: 16px;">家庭任務存摺</div>
+            <div class="text-xs text-muted">
+              <span id="header-room-label">代碼：</span>
+              <button id="btn-copy-code" type="button" style="font-weight: 900; color: var(--primary); letter-spacing: 1px;">-------- 📋</button>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="user-badge">
+            <span id="badge-avatar">🧑‍🎓</span>
+            <span id="badge-name">--</span>
+            <span id="badge-role" class="role-tag">--</span>
+          </div>
+          <button id="btn-switch-identity" type="button" class="btn btn-soft btn-sm">切換身分</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 平板遊玩倒數橫幅 -->
+    <div id="active-tablet-banner" class="hidden tablet-banner">
+      <div class="row">
+        <span style="font-size: 28px;">📱</span>
+        <div>
+          <div id="tablet-banner-title" style="font-weight: 900; font-size: 14px;">平板遊玩倒數中</div>
+          <div id="tablet-banner-eta" class="text-xs" style="opacity: 0.9;">預計 --:-- 結束</div>
+        </div>
+      </div>
+      <div class="row">
+        <div id="tablet-banner-countdown" style="font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums;">00:00</div>
+        <button id="btn-open-tablet-modal" type="button" class="btn btn-sm" style="background: rgba(255,255,255,0.22); color:#FFF;">詳情</button>
+      </div>
+    </div>
+
+    <!-- 視圖 1：全家總覽 -->
+    <section id="view-overview" class="stack">
+      <p class="text-xs text-muted">唯讀檢視全家 4 項統一指標、即時學習狀態與段考倒數（其他成員卡片不可操作）</p>
+      <div id="overview-members-grid" class="members-grid"></div>
+    </section>
+
+    <!-- 視圖 2：我的專注 -->
+    <section id="view-desk" class="hidden desk-layout stack">
+      <div class="card">
+        <div class="row-between mb-3" style="padding: 12px; border-radius: 14px; background: var(--surface-soft);">
+          <div class="row">
+            <span id="desk-card-avatar" style="font-size: 30px;">🧑‍🎓</span>
+            <div>
+              <div class="row">
+                <strong id="desk-card-name" style="font-size: 17px;">--</strong>
+                <span id="desk-card-grade" class="live-pill live-tablet">--</span>
+              </div>
+              <div id="desk-card-exam" class="text-xs" style="color: var(--amber); font-weight: 800; margin-top: 2px;">距離段考還有 -- 天</div>
+            </div>
+          </div>
+          <button id="btn-fullscreen-desk" type="button" class="btn btn-dark btn-sm">🖥️ 全螢幕書桌</button>
+        </div>
+
+        <!-- 個人統一 4 項核心指標 -->
+        <div class="grid-4 mb-3">
+          <div class="metric-box m-pts"><div class="metric-lbl">🪙 可用點數</div><div id="desk-stat-points" class="metric-val">0 點</div></div>
+          <div class="metric-box m-streak"><div class="metric-lbl">🔥 連續達標</div><div id="desk-stat-streak" class="metric-val">0 天</div></div>
+          <div class="metric-box m-time"><div class="metric-lbl">⏱️ 累計專注</div><div id="desk-stat-duration" class="metric-val">0 分鐘</div></div>
+          <div class="metric-box m-today"><div class="metric-lbl">🎯 今日專注</div><div id="desk-stat-today" class="metric-val">0 / 4 次</div></div>
+        </div>
+
+        <div class="row-between notice notice-emerald mb-2" style="padding: 8px 12px;">
+          <span id="daily-cap-text" style="font-weight: 800;">今日專注給點進度：0 / 4 次</span>
+          <span id="anti-afk-badge" style="font-weight: 800;">🛡️ 防掛機開啟</span>
+        </div>
+
+        <!-- 圓形倒數 -->
+        <div class="timer-wrap">
+          <svg width="228" height="228" viewBox="0 0 220 220">
+            <circle cx="110" cy="110" r="96" fill="none" stroke="#EFECE6" stroke-width="14" />
+            <circle id="timer-progress-ring" class="timer-ring-circle" cx="110" cy="110" r="96" fill="none" stroke="#4F46E5" stroke-width="14" stroke-linecap="round" stroke-dasharray="603.185" stroke-dashoffset="0" />
+          </svg>
+          <div class="timer-center">
+            <span id="timer-status-label" class="text-xs text-muted" style="font-weight: 800;">準備專注</span>
+            <div id="timer-display" class="timer-digits">25:00</div>
+            <span id="timer-eta-label" class="text-xs" style="color: var(--primary); font-weight: 800; min-height: 16px;"></span>
+            <span id="timer-reward-hint" class="text-xs mt-1" style="padding: 3px 10px; border-radius: 999px; background: var(--amber-soft); color: #92400E; font-weight: 800;">完成可得 +10 點</span>
+          </div>
+        </div>
+
+        <!-- 時長預設 -->
+        <div class="preset-grid">
+          <button type="button" class="preset-btn" data-sec="900" data-pts="6" data-min="15">
+            <div style="font-weight:900; font-size:14px;">15分</div>
+            <div class="text-xs" style="color:var(--amber); font-weight:800;">+6點</div>
+          </button>
+          <button type="button" class="preset-btn active" data-sec="1500" data-pts="10" data-min="25">
+            <div style="font-weight:900; font-size:14px;">25分</div>
+            <div class="text-xs" style="color:var(--amber); font-weight:800;">+10點</div>
+          </button>
+          <button type="button" class="preset-btn" data-sec="2700" data-pts="18" data-min="45">
+            <div style="font-weight:900; font-size:14px;">45分</div>
+            <div class="text-xs" style="color:var(--amber); font-weight:800;">+18點</div>
+          </button>
+          <button type="button" class="preset-btn test-btn" data-sec="10" data-pts="5" data-min="1">
+            <div style="font-weight:900; font-size:13px; color:#047857;">10秒體驗</div>
+            <div class="text-xs" style="color:#059669; font-weight:800;">+5點</div>
+          </button>
+        </div>
+
+        <div class="row mt-4">
+          <button id="btn-timer-toggle" type="button" class="btn btn-primary" style="flex: 1;">
+            <span id="timer-toggle-icon">▶️</span><span id="timer-toggle-text">開始專注</span>
+          </button>
+          <button id="btn-timer-reset" type="button" class="btn btn-soft" style="width: auto; padding: 13px 18px;">重置</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-between mb-3">
+          <h3 style="font-size: 16px;">📋 今日任務速覽</h3>
+          <button onclick="window.switchView('tasks')" type="button" class="text-xs" style="color: var(--primary); font-weight: 800;">全部任務 →</button>
+        </div>
+        <div id="desk-tasks-preview" class="stack"></div>
+      </div>
+    </section>
+
+    <!-- 視圖 3：我的任務 -->
+    <section id="view-tasks" class="hidden">
+      <div class="card">
+        <div class="row-between mb-3">
+          <div>
+            <h3 style="font-size: 18px;">✅ 我的每日賺點任務</h3>
+            <p class="text-xs text-muted mt-1">僅限本人提交：<strong id="tasks-active-name">--</strong>（送出後由家長核准）</p>
+          </div>
+        </div>
+        <div id="tasks-list" class="stack"></div>
+      </div>
+    </section>
+
+    <!-- 視圖 4：我的兌換 -->
+    <section id="view-rewards" class="hidden stack">
+      <div class="card stack">
+        <div class="row-between" style="padding: 14px; border-radius: 14px; background: var(--amber-soft);">
+          <div>
+            <div id="reward-member-label" class="text-xs" style="color:#92400E; font-weight:800;">目前可用點數</div>
+            <div style="font-size: 28px; font-weight: 900; color: var(--amber);"><span id="reward-member-points">0</span> <span class="text-sm">點</span></div>
+          </div>
+          <span style="font-size: 36px;">🪙</span>
+        </div>
+
+        <div style="padding: 12px 14px; border-radius: 14px; background: var(--surface-soft);">
+          <div class="row-between text-xs mb-2" style="font-weight: 800;">
+            <span>💰 本月零用錢兌換上限（防通膨）</span>
+            <span id="cash-cap-label" style="color: var(--emerald);">NT$ 0 / 200</span>
+          </div>
+          <div class="progress-track"><div id="cash-cap-bar" class="progress-fill" style="width: 0%;"></div></div>
+          <p class="text-xs text-muted mt-1">每月 1 號自動重置額度；點數建議優先兌換平板時間或權益特權。</p>
+        </div>
+      </div>
+
+      <div class="stack">
+        <h3 style="font-size: 15px;">📱 平板時間（兌換後啟動時間戳倒數）</h3>
+        <div id="rewards-tablet-grid" class="reward-grid"></div>
+      </div>
+      <div class="stack">
+        <h3 style="font-size: 15px;">🎟️ 權益特權（不花現金、防通膨）</h3>
+        <div id="rewards-privilege-grid" class="reward-grid"></div>
+      </div>
+      <div class="stack">
+        <h3 style="font-size: 15px;">💰 零用錢現金（受每月硬上限保護）</h3>
+        <div id="rewards-cash-grid" class="reward-grid"></div>
+      </div>
+    </section>
+
+    <!-- 視圖 5：我的存摺 / 全家存摺 -->
+    <section id="view-logs" class="hidden">
+      <div class="card">
+        <div class="row-between mb-3">
+          <h3 id="logs-view-title" style="font-size: 18px;">📜 存摺收支明細</h3>
+          <select id="log-member-filter" class="select hidden" style="width: auto; padding: 6px 10px; font-size: 12px;"></select>
+        </div>
+        <div id="logs-list" class="stack" style="max-height: 520px; overflow-y: auto;"></div>
+      </div>
+    </section>
+
+    <!-- 視圖 6：家長管理後台 -->
+    <section id="view-parent" class="hidden stack">
+      <div class="card" style="background: var(--dark); color: #FFF; padding: 16px;">
+        <div class="row-between">
+          <div class="row">
+            <span style="font-size: 24px;">🛡️</span>
+            <div>
+              <div style="font-weight: 900; font-size: 16px;">家長管理後台</div>
+              <div class="text-xs" style="opacity: 0.75;">防連點保護 ＋ 交易原子更新</div>
+            </div>
+          </div>
+          <button id="btn-lock-parent" type="button" class="btn btn-sm" style="background: rgba(255,255,255,0.16); color: #FFF;">🔒 鎖定登出</button>
+        </div>
+      </div>
+
+      <div class="subtabs">
+        <button data-ptab="approvals" type="button" class="subtab active">待審核 (<span id="ptab-pending-count">0</span>)</button>
+        <button data-ptab="members" type="button" class="subtab">成員與加扣點</button>
+        <button data-ptab="items" type="button" class="subtab">任務與獎勵</button>
+        <button data-ptab="settlement" type="button" class="subtab">防通膨與結算</button>
+        <button data-ptab="settings" type="button" class="subtab">設定與備份</button>
+      </div>
+
+      <div class="card">
+        <!-- 待審核 -->
+        <div id="ppanel-approvals" class="stack">
+          <div id="parent-approvals-list" class="stack"></div>
+        </div>
+
+        <!-- 成員管理 ＋ 手動加扣點 -->
+        <div id="ppanel-members" class="hidden stack">
+          <div style="padding: 14px; border-radius: 14px; background: var(--primary-soft);" class="stack">
+            <h4 style="font-size: 14px;">⚡ 手動加扣點</h4>
+            <div class="grid-2">
+              <select id="adj-member" class="select"></select>
+              <input id="adj-points" class="input" type="number" placeholder="點數 (如 10 或 -5)" />
+            </div>
+            <div class="row">
+              <input id="adj-reason" class="input" type="text" placeholder="事由（如：主動收衣服）" />
+              <button id="btn-adj-submit" type="button" class="btn btn-primary btn-sm" style="padding: 11px 16px; white-space: nowrap;">入帳</button>
+            </div>
+          </div>
+
+          <div class="row-between mt-2">
+            <h4 style="font-size: 14px;">👨‍👩‍👧‍👦 成員名單（1～6 位）</h4>
+            <button id="btn-parent-add-member" type="button" class="btn btn-emerald btn-sm">+ 新增小孩</button>
+          </div>
+          <div id="parent-members-form" class="stack"></div>
+          <button id="btn-save-members" type="button" class="btn btn-dark">儲存所有成員設定</button>
+        </div>
+
+        <!-- 任務與獎勵管理 -->
+        <div id="ppanel-items" class="hidden stack">
+          <div class="stack" style="padding: 14px; border-radius: 14px; background: var(--surface-soft);">
+            <h4 style="font-size: 14px;">➕ 新增賺點任務</h4>
+            <div class="row">
+              <input id="new-task-title" class="input" type="text" placeholder="任務名稱（如：背英文 15 單字）" />
+              <input id="new-task-pts" class="input" type="number" min="1" value="10" style="width: 82px;" />
+              <button id="btn-add-task" type="button" class="btn btn-dark btn-sm" style="padding: 11px 14px;">加</button>
+            </div>
+            <div id="parent-tasks-list" class="stack"></div>
+          </div>
+
+          <div class="stack" style="padding: 14px; border-radius: 14px; background: var(--amber-soft);">
+            <h4 style="font-size: 14px;">🎁 新增兌換獎勵</h4>
+            <div class="grid-2">
+              <input id="new-reward-title" class="input" type="text" placeholder="獎勵名稱" />
+              <select id="new-reward-cat" class="select">
+                <option value="tablet">📱 平板時間</option>
+                <option value="privilege">🎟️ 權益特權</option>
+                <option value="cash">💰 零用錢現金</option>
+              </select>
+            </div>
+            <div class="row">
+              <input id="new-reward-cost" class="input" type="number" min="1" value="10" placeholder="所需點數" />
+              <input id="new-reward-extra" class="input" type="number" min="1" value="15" placeholder="分鐘或台幣" />
+              <button id="btn-add-reward" type="button" class="btn btn-amber btn-sm" style="padding: 11px 14px;">加</button>
+            </div>
+            <p class="text-xs text-muted">第二欄為平板分鐘數，或零用錢台幣金額（NT$）。</p>
+            <div id="parent-rewards-list" class="stack"></div>
+          </div>
+        </div>
+
+        <!-- 防通膨與期末結算 -->
+        <div id="ppanel-settlement" class="hidden stack">
+          <div class="notice notice-amber">
+            <strong>📌 定期結算防通膨：</strong>結算會依規則調整所有成員餘額並寫入存摺明細，<strong>完整保留所有歷史紀錄</strong>。
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="label">每日專注給點上限（次）</label>
+              <input id="cfg-daily-focus-cap" class="input" type="number" min="1" max="12" value="4" />
+            </div>
+            <div>
+              <label class="label">每人每月現金上限（NT$）</label>
+              <input id="cfg-monthly-cash-cap" class="input" type="number" min="0" step="10" value="200" />
+            </div>
+          </div>
+          <button id="btn-save-caps" type="button" class="btn btn-primary btn-sm">套用防通膨上限至全員</button>
+
+          <div class="divider">期末一鍵結算</div>
+          <div class="stack">
+            <label class="item-row" style="cursor:pointer;">
+              <span class="row"><input type="radio" name="settle-mode" value="zero" /> <strong>全部歸零（新學期重新起跑）</strong></span>
+            </label>
+            <label class="item-row" style="cursor:pointer;">
+              <span class="row"><input type="radio" name="settle-mode" value="half" checked /> <strong>餘額折半保留（無條件進位）</strong></span>
+            </label>
+            <label class="item-row" style="cursor:pointer;">
+              <span class="row">
+                <input type="radio" name="settle-mode" value="cap" />
+                <strong>上限保留：最多保留</strong>
+                <input id="settle-cap-val" class="input" type="number" min="0" value="20" style="width: 68px; padding: 4px 8px; text-align:center;" />
+                <strong>點</strong>
+              </span>
+            </label>
+          </div>
+          <button id="btn-run-settlement" type="button" class="btn btn-rose">執行期末結算並封存紀錄</button>
+        </div>
+
+        <!-- 系統設定與備份 -->
+        <div id="ppanel-settings" class="hidden stack">
+          <label class="item-row" style="cursor:pointer;">
+            <div>
+              <div style="font-weight:800; font-size:14px;">🔐 小孩登入需要個人 4 碼 PIN</div>
+              <div class="text-xs text-muted">關閉則改為二次確認視窗防誤觸</div>
+            </div>
+            <input id="toggle-kid-pin" type="checkbox" style="width: 20px; height: 20px; accent-color: var(--primary);" />
+          </label>
+
+          <label class="item-row" style="cursor:pointer;">
+            <div>
+              <div style="font-weight:800; font-size:14px;">🛡️ 番茄鐘離開 12 秒防掛機</div>
+              <div class="text-xs text-muted">切出畫面逾 12 秒自動暫停並提醒</div>
+            </div>
+            <input id="toggle-anti-afk" type="checkbox" style="width: 20px; height: 20px; accent-color: var(--primary);" />
+          </label>
+
+          <div class="stack" style="padding: 12px; border-radius: 14px; background: var(--surface-soft);">
+            <label class="label" style="margin:0;">修改家長 4 位數密碼（不可為 0000）</label>
+            <div class="row">
+              <input id="input-new-pin" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="新 4 位數字" style="text-align:center; letter-spacing:4px;" />
+              <button id="btn-save-pin" type="button" class="btn btn-dark btn-sm" style="padding: 11px 16px;">更新</button>
+            </div>
+          </div>
+
+          <div class="row">
+            <button id="btn-export-json" type="button" class="btn btn-emerald btn-sm" style="flex:1;">⬇️ 匯出 JSON 備份</button>
+            <label class="btn btn-soft btn-sm" style="flex:1; cursor:pointer;">
+              ⬆️ 匯入 JSON 還原
+              <input id="input-import-json" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 底部固定單手導覽列 -->
+    <nav id="bottom-nav" class="bottom-nav">
+      <button data-nav="overview" type="button" class="nav-item active"><span class="nav-ic">🏠</span><span>總覽</span></button>
+      <button data-nav="desk" type="button" class="nav-item kid-only"><span class="nav-ic">⏱️</span><span>專注</span></button>
+      <button data-nav="tasks" type="button" class="nav-item kid-only"><span class="nav-ic">✅</span><span>任務</span></button>
+      <button data-nav="rewards" type="button" class="nav-item kid-only"><span class="nav-ic">🎁</span><span>兌換</span></button>
+      <button data-nav="logs" type="button" class="nav-item"><span class="nav-ic">📜</span><span id="nav-logs-label">存摺</span></button>
+      <button data-nav="parent" type="button" class="nav-item">
+        <span class="nav-ic">🔒</span><span>家長</span>
+        <span id="nav-pending-badge" class="badge-dot hidden">0</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ================= 全螢幕書桌模式 ================= -->
+  <div id="desk-mode-overlay" class="hidden fs-overlay">
+    <div class="row-between" style="width: 100%; max-width: 800px;">
+      <div class="row">
+        <span id="fs-avatar" style="font-size: 32px;">🧑‍🎓</span>
+        <div>
+          <div id="fs-name" style="font-weight: 900; font-size: 20px;">--</div>
+          <div id="fs-exam" class="text-sm" style="color: #FCD34D; font-weight: 700;">--</div>
+        </div>
+      </div>
+      <button id="btn-exit-desk" type="button" class="btn btn-sm" style="background: rgba(255,255,255,0.15); color: #FFF;">✕ 離開</button>
+    </div>
+    <div class="text-center">
+      <div id="fs-status" class="text-sm" style="color: #A8A29E; font-weight: 800; margin-bottom: 10px;">準備專注</div>
+      <div id="fs-timer-display" class="fs-digits">25:00</div>
+      <div id="fs-reward-hint" class="text-sm mt-4" style="color: #FCD34D; font-weight: 800;">完成可得 +10 點</div>
+    </div>
+    <div class="row" style="width: 100%; max-width: 360px;">
+      <button id="btn-fs-toggle" type="button" class="btn btn-primary" style="flex: 1;">開始專注</button>
+      <button id="btn-fs-reset" type="button" class="btn" style="width: auto; background: rgba(255,255,255,0.15); color: #FFF;">重置</button>
+    </div>
+  </div>
+
+  <!-- ================= 平板倒數 Modal ================= -->
+  <div id="tablet-timer-modal" class="hidden modal-mask">
+    <div class="modal-box text-center">
+      <div style="font-size: 42px;">📱</div>
+      <h3 id="tm-title" style="font-size: 20px; margin-top: 4px;">平板遊玩時間</h3>
+      <p id="tm-subtitle" class="text-xs text-muted mt-1">-- 正在使用平板</p>
+      <div class="mt-3" style="display:inline-block; padding: 5px 14px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-size: 13px; font-weight: 900;">
+        ⏰ 預計結束：<span id="tm-eta">--:--</span>
+      </div>
+      <div id="tm-display" style="font-size: 56px; font-weight: 900; color: var(--primary); margin: 14px 0; font-variant-numeric: tabular-nums;">00:00</div>
+      <div id="tm-timeup-banner" class="hidden notice notice-amber mb-3" style="font-weight: 900; color: var(--rose); background: var(--rose-soft); border-color: #FDA4AF;">
+        ⏰ 平板時間到囉！請放下平板休息一下～
+      </div>
+      <p class="text-xs text-muted mb-4" style="text-align: left; background: var(--surface-soft); padding: 10px; border-radius: 12px;">
+        💡 網頁版切背景無法強制鎖機，但時間戳仍會精準計算；建議同步設定平板內建時鐘倒數或螢幕使用時間。
+      </p>
+      <div class="row">
+        <button id="btn-tm-minimize" type="button" class="btn btn-soft btn-sm" style="flex:1; padding: 12px;">縮小至頂部</button>
+        <button id="btn-tm-end" type="button" class="btn btn-dark btn-sm" style="flex:1; padding: 12px;">結束計時</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PIN 碼輸入 Modal ================= -->
+  <div id="pin-modal" class="hidden modal-mask">
+    <div class="modal-box">
+      <div class="row-between mb-2">
+        <h3 id="pin-modal-title" style="font-size: 16px;">🔐 輸入密碼</h3>
+        <button id="btn-close-pin" type="button" class="btn btn-soft btn-sm" style="border-radius:999px; padding: 4px 10px;">✕</button>
+      </div>
+      <div class="pin-dots">
+        <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+      </div>
+      <p id="pin-error-msg" class="hidden text-center text-xs mb-2" style="color: var(--rose); font-weight: 800;">密碼錯誤，請再試一次</p>
+      <p id="pin-demo-hint" class="hidden text-center text-xs mb-2" style="color: var(--emerald); font-weight: 800;"></p>
+      <div class="pin-pad">
+        <button type="button" class="pin-key" data-key="1">1</button>
+        <button type="button" class="pin-key" data-key="2">2</button>
+        <button type="button" class="pin-key" data-key="3">3</button>
+        <button type="button" class="pin-key" data-key="4">4</button>
+        <button type="button" class="pin-key" data-key="5">5</button>
+        <button type="button" class="pin-key" data-key="6">6</button>
+        <button type="button" class="pin-key" data-key="7">7</button>
+        <button type="button" class="pin-key" data-key="8">8</button>
+        <button type="button" class="pin-key" data-key="9">9</button>
+        <button type="button" class="pin-key" data-key="clear" style="font-size:13px; color:var(--text-muted);">清除</button>
+        <button type="button" class="pin-key" data-key="0">0</button>
+        <button type="button" class="pin-key" data-key="back">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 免密二次確認 Modal ================= -->
+  <div id="kid-confirm-modal" class="hidden modal-mask">
+    <div class="modal-box text-center">
+      <div id="kcm-avatar" style="font-size: 44px;">👦</div>
+      <h3 id="kcm-title" style="font-size: 19px; margin-top: 8px;">確定是本人嗎？</h3>
+      <p class="text-xs text-muted mt-2">登入後僅能操作自己的專注、任務與兌換，請確認沒有按錯人喔！</p>
+      <div class="row mt-4">
+        <button id="btn-kcm-cancel" type="button" class="btn btn-soft" style="flex:1;">按錯了</button>
+        <button id="btn-kcm-ok" type="button" class="btn btn-primary" style="flex:1;">是我本人！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 通用訊息 / 慶祝 Modal ================= -->
+  <div id="info-modal" class="hidden modal-mask">
+    <div class="modal-box text-center">
+      <div id="info-modal-icon" style="font-size: 46px;">🎉</div>
+      <h3 id="info-modal-title" style="font-size: 19px; margin-top: 6px;">標題</h3>
+      <p id="info-modal-msg" class="text-sm text-muted mt-2"></p>
+      <button id="btn-close-info-modal" type="button" class="btn btn-dark mt-4">我知道了</button>
+    </div>
+  </div>
+
+  <!-- ================= 核心同步腳本（零阻塞初始化 ＋ 背景 3 秒逾時雲端連線） ================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // 全域錯誤捕捉，避免白屏無提示
+      window.onerror = function (msg) {
+        try { showToast('發生輕微異常，已自動保護資料：' + String(msg).slice(0, 40), 'error'); } catch (e) {}
+        return false;
+      };
+
+      // 安全儲存層（localStorage + 記憶體備援，避免無痕/WebView 報錯）
+      const memStore = {};
+      const safeStorage = {
+        get: (k) => {
+          try { const v = window.localStorage.getItem(k); return v !== null ? v : (memStore[k] ?? null); }
+          catch (e) { return memStore[k] ?? null; }
+        },
+        set: (k, v) => {
+          memStore[k] = String(v);
+          try { window.localStorage.setItem(k, String(v)); } catch (e) {}
+        },
+        remove: (k) => {
+          delete memStore[k];
+          try { window.localStorage.removeItem(k); } catch (e) {}
+        },
+        clearPrefix: (prefix) => {
+          Object.keys(memStore).forEach(k => { if (k.startsWith(prefix)) delete memStore[k]; });
+          try {
+            const keys = [];
+            for (let i = 0; i < window.localStorage.length; i++) {
+              const k = window.localStorage.key(i);
+              if (k && k.startsWith(prefix)) keys.push(k);
+            }
+            keys.forEach(k => window.localStorage.removeItem(k));
+          } catch (e) {}
+        }
+      };
+
+      const STORAGE_PREFIX = 'fsp_v4_';
+      const LOCAL_ROOMS_KEY = STORAGE_PREFIX + 'rooms';
+      const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+      // 雲端狀態
+      let fb = null; // { db, auth, doc, getDoc, setDoc, onSnapshot, runTransaction }
+      let currentUser = null;
+      let cloudState = 'connecting'; // 'connecting' | 'online' | 'offline'
+
+      // 房間與身分狀態
+      let isDemoMode = false;
+      let isLocalRoom = false;
+      let currentRoomCode = null;
+      let roomUnsubscribe = null;
+      let roomData = null;
+      let currentIdentity = null; // { role: 'kid', memberId } | { role: 'parent' }
+      let currentView = 'overview';
+      let isMutating = false;
+
+      // PIN 與確認狀態
+      let enteredPin = '';
+      let pinTarget = null;
+      let pendingKidConfirm = null;
+
+      // 建房精靈成員
+      let wizardMembers = [
+        { name: '大哥', avatar: '🧑‍🎓', grade: '國一', pin: '1111' },
+        { name: '二哥', avatar: '👦', grade: '小五', pin: '2222' },
+        { name: '小弟', avatar: '🧒', grade: '小三', pin: '3333' }
+      ];
+      const AVATARS = ['🧑‍🎓', '👦', '🧒', '👧', '🦊', '🐻', '🐰', '🐼'];
+
+      // 番茄鐘狀態（精準時間戳）
+      let focusPresetSec = 1500;
+      let focusPresetPts = 10;
+      let focusPresetMin = 25;
+      let focusRemainingSec = 1500;
+      let focusEndTime = null;
+      let focusRunning = false;
+      let focusInterval = null;
+      let hiddenSince = null;
+
+      // 平板倒數狀態
+      let tabletInterval = null;
+      let tabletAlarmPlayedEnd = null;
+
+      // ===========================
+      // 工具函式
+      // ===========================
+      const withTimeout = (promise, ms, msg) =>
+        Promise.race([
+          promise,
+          new Promise((_, reject) => setTimeout(() => reject(new Error(msg || '連線逾時')), ms))
+        ]);
+
+      const getTodayStr = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      };
+      const getMonthStr = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      };
+      const addDaysStr = (days) => {
+        const d = new Date();
+        d.setDate(d.getDate() + days);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      };
+      const getDaysUntil = (dateStr) => {
+        if (!dateStr) return null;
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        const target = new Date(dateStr + 'T00:00:00');
+        return isNaN(target.getTime()) ? null : Math.ceil((target - today) / 86400000);
+      };
+      const formatTime = (sec) => {
+        const s = Math.max(0, Math.floor(sec));
+        return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      };
+      const formatHHMM = (ts) => {
+        const d = new Date(ts);
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      };
+      const formatLogTime = (ts) => {
+        const d = new Date(ts);
+        return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      };
+      const formatFocusDuration = (mins) => {
+        const m = Math.max(0, Math.floor(Number(mins) || 0));
+        return m < 60 ? `${m} 分鐘` : `${(m / 60).toFixed(1)} 小時`;
+      };
+      const generateRoomCode8 = () => {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let out = '';
+        for (let i = 0; i < 8; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out;
+      };
+
+      function showToast(msg, type) {
+        const box = document.getElementById('toast-container');
+        if (!box) return;
+        const el = document.createElement('div');
+        el.className = 'toast ' + (type || '');
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2600);
+      }
+
+      function showInfoModal(icon, title, msg) {
+        document.getElementById('info-modal-icon').textContent = icon;
+        document.getElementById('info-modal-title').textContent = title;
+        document.getElementById('info-modal-msg').textContent = msg;
+        document.getElementById('info-modal').classList.remove('hidden');
+      }
+
+      function playChime(type) {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const notes = type === 'alarm' ? [880, 660, 880, 660] : [523.25, 659.25, 783.99];
+          notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + i * 0.14 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.14 + 0.28);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + i * 0.14);
+            osc.stop(ctx.currentTime + i * 0.14 + 0.3);
+          });
+        } catch (e) {}
+      }
+
+      // ===========================
+      // 資料正規化與預設模板（徹底避免舊快取崩潰）
+      // ===========================
+      function normalizeRoomData(raw) {
+        const today = getTodayStr();
+        const month = getMonthStr();
+        const d = raw && typeof raw === 'object' ? JSON.parse(JSON.stringify(raw)) : {};
+
+        d.roomCode = d.roomCode || 'DEMO0000';
+        d.familyName = d.familyName || '快樂學習小窩';
+        d.parentPin = /^\d{4}$/.test(String(d.parentPin || '')) ? String(d.parentPin) : '1234';
+        d.settings = Object.assign({
+          requireKidPin: true,
+          antiAfkEnabled: true,
+          dailyFocusCap: 4,
+          monthlyCashCap: 200
+        }, d.settings || {});
+
+        const defaultMembers = [
+          { id: 'm1', name: '大哥', avatar: '🧑‍🎓', grade: '國一', pin: '1111', points: 35, streak: 3, totalFocusMinutes: 75, examName: '第一次段考', examDate: addDaysStr(18) },
+          { id: 'm2', name: '二哥', avatar: '👦', grade: '小五', pin: '2222', points: 24, streak: 2, totalFocusMinutes: 50, examName: '期中考', examDate: addDaysStr(14) },
+          { id: 'm3', name: '小弟', avatar: '🧒', grade: '小三', pin: '3333', points: 18, streak: 1, totalFocusMinutes: 30, examName: '期中考', examDate: addDaysStr(14) }
+        ];
+
+        const membersArr = Array.isArray(d.members) && d.members.length > 0 ? d.members : defaultMembers;
+        d.members = membersArr.map((m, idx) => {
+          const item = Object.assign({}, m);
+          item.id = item.id || ('m_' + (idx + 1));
+          item.name = item.name || ('成員' + (idx + 1));
+          item.avatar = item.avatar || AVATARS[idx % AVATARS.length];
+          item.grade = item.grade || '國小';
+          item.pin = /^\d{4}$/.test(String(item.pin || '')) ? String(item.pin) : '';
+          item.points = Math.max(0, Number(item.points) || 0);
+          item.streak = Math.max(0, Number(item.streak ?? item.streakDays) || 0);
+          item.totalFocusMinutes = Math.max(0, Number(item.totalFocusMinutes ?? item.totalFocusMins) || 0);
+          item.dailyFocusCap = Math.max(1, Number(item.dailyFocusCap ?? d.settings.dailyFocusCap) || 4);
+          item.monthlyCashCap = Math.max(0, Number(item.monthlyCashCap ?? d.settings.monthlyCashCap) || 200);
+          if (item.lastFocusDate !== today) {
+            item.todayFocusCount = 0;
+            item.lastFocusDate = today;
+          } else {
+            item.todayFocusCount = Math.max(0, Number(item.todayFocusCount) || 0);
+          }
+          if (item.cashMonth !== month) {
+            item.cashUsedThisMonth = 0;
+            item.cashMonth = month;
+          } else {
+            item.cashUsedThisMonth = Math.max(0, Number(item.cashUsedThisMonth) || 0);
+          }
+          item.examName = item.examName || '段考';
+          item.examDate = item.examDate || addDaysStr(14);
+          item.focusEndTime = item.focusEndTime || null;
+          item.playEndTime = item.playEndTime || null;
+          item.playTitle = item.playTitle || '';
+          return item;
+        });
+
+        d.tasks = Array.isArray(d.tasks) && d.tasks.length > 0 ? d.tasks : [
+          { id: 't1', title: '準時完成今日學校作業', points: 10 },
+          { id: 't2', title: '背誦英文單字 / 課文複習', points: 8 },
+          { id: 't3', title: '整理書桌與書包', points: 5 },
+          { id: 't4', title: '主動幫忙做家事（倒垃圾/洗碗）', points: 8 }
+        ];
+
+        d.rewards = Array.isArray(d.rewards) && d.rewards.length > 0 ? d.rewards : [
+          { id: 'r1', title: '玩平板 15 分鐘', category: 'tablet', cost: 10, minutes: 15, icon: '📱' },
+          { id: 'r2', title: '玩平板 30 分鐘', category: 'tablet', cost: 18, minutes: 30, icon: '🎮' },
+          { id: 'r3', title: '決定週末晚餐吃什麼', category: 'privilege', cost: 25, icon: '🍜' },
+          { id: 'r4', title: '免洗碗／免倒垃圾券一次', category: 'privilege', cost: 15, icon: '🎟️' },
+          { id: 'r5', title: '兌換零用錢 NT$ 50', category: 'cash', cost: 30, cashAmount: 50, icon: '💵' }
+        ];
+
+        d.pendingApprovals = Array.isArray(d.pendingApprovals) ? d.pendingApprovals : [];
+        d.logs = Array.isArray(d.logs) ? d.logs : [];
+        return d;
+      }
+
+      function createRoomTemplate(code, parentPin, memberDefs, familyName) {
+        const members = memberDefs.map((m, i) => ({
+          id: 'm_' + Date.now() + '_' + i,
+          name: (m.name || '').trim() || ('成員' + (i + 1)),
+          avatar: m.avatar || AVATARS[i % AVATARS.length],
+          grade: (m.grade || '').trim() || '國小',
+          pin: /^\d{4}$/.test(m.pin || '') ? m.pin : '',
+          points: 20,
+          streak: 0,
+          totalFocusMinutes: 0,
+          todayFocusCount: 0,
+          lastFocusDate: getTodayStr(),
+          dailyFocusCap: 4,
+          monthlyCashCap: 200,
+          cashUsedThisMonth: 0,
+          cashMonth: getMonthStr(),
+          examName: '下次段考',
+          examDate: addDaysStr(21),
+          focusEndTime: null,
+          playEndTime: null,
+          playTitle: ''
+        }));
+        return normalizeRoomData({
+          roomCode: code,
+          familyName: familyName || '快樂學習小窩',
+          parentPin,
+          members,
+          logs: [{
+            id: 'l_init',
+            memberId: members[0].id,
+            memberName: '系統',
+            type: 'manual',
+            delta: 0,
+            reason: '家庭任務存摺正式啟用！',
+            timestamp: Date.now()
+          }]
+        });
+      }
+
+      // 本機房間讀寫
+      function loadLocalRooms() {
+        try {
+          const raw = safeStorage.get(LOCAL_ROOMS_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (e) { return {}; }
+      }
+      function saveLocalRoom(code, data) {
+        const all = loadLocalRooms();
+        all[code] = data;
+        try { safeStorage.set(LOCAL_ROOMS_KEY, JSON.stringify(all)); } catch (e) {}
+      }
+
+      // ===========================
+      // 背景非同步雲端連線（3 秒逾時自動降級）
+      // ===========================
+      function setCloudPill(state, icon, text) {
+        cloudState = state;
+        const pill = document.getElementById('cloud-status-pill');
+        pill.className = 'status-pill ' + state;
+        document.getElementById('cloud-status-icon').textContent = icon;
+        document.getElementById('cloud-status-text').textContent = text;
+      }
+
+      async function initCloudBackground() {
+        setCloudPill('connecting', '⏳', '連線中');
+        let config = null;
+        try {
+          if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+            config = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+          }
+        } catch (e) { config = null; }
+
+        if (!config || !config.apiKey) {
+          setCloudPill('offline', '📱', '本機模式（可正常使用）');
+          return;
+        }
+
+        try {
+          const result = await withTimeout((async () => {
+            const [appMod, authMod, fsMod] = await Promise.all([
+              import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+              import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+              import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+            ]);
+            const app = appMod.initializeApp(config);
+            const auth = authMod.getAuth(app);
+            const db = fsMod.getFirestore(app);
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+              await authMod.signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+              await authMod.signInAnonymously(auth);
+            }
+            return {
+              db, auth, user: auth.currentUser,
+              doc: fsMod.doc, getDoc: fsMod.getDoc, setDoc: fsMod.setDoc,
+              onSnapshot: fsMod.onSnapshot, runTransaction: fsMod.runTransaction
+            };
+          })(), 3000, '雲端連線逾時');
+
+          fb = result;
+          currentUser = result.user;
+          setCloudPill('online', '☁️', '雲端即時同步');
+        } catch (err) {
+          fb = null;
+          currentUser = null;
+          setCloudPill('offline', '📱', '本機模式（可正常使用）');
+        }
+      }
+
+      function getRoomDocRef(code) {
+        return fb.doc(fb.db, 'artifacts', appId, 'public', 'data', 'family_rooms', code);
+      }
+
+      // ===========================
+      // 統一資料異動引擎（支援 Firestore Transaction 併發保護 ＋ 本機即時儲存）
+      // ===========================
+      async function mutateRoom(updaterFn) {
+        if (!roomData || isMutating) return false;
+        isMutating = true;
+        try {
+          if (isDemoMode || isLocalRoom || !fb || !currentUser) {
+            const draft = normalizeRoomData(roomData);
+            const res = updaterFn(draft);
+            if (res === false) return false;
+            roomData = normalizeRoomData(draft);
+            if (isLocalRoom && currentRoomCode) saveLocalRoom(currentRoomCode, roomData);
+            renderAll();
+            return true;
+          } else {
+            const ref = getRoomDocRef(currentRoomCode);
+            let aborted = false;
+            await withTimeout(fb.runTransaction(fb.db, async (tx) => {
+              const snap = await tx.get(ref);
+              if (!snap.exists()) { aborted = true; return; }
+              const draft = normalizeRoomData(snap.data());
+              const res = updaterFn(draft);
+              if (res === false) { aborted = true; return; }
+              tx.set(ref, draft);
+              roomData = draft;
+            }), 5000, '同步逾時，請稍後再試');
+            if (!aborted) renderAll();
+            return !aborted;
+          }
+        } catch (err) {
+          showToast(err.message || '操作失敗，請重試', 'error');
+          return false;
+        } finally {
+          isMutating = false;
+        }
+      }
+
+      // ===========================
+      // 房間進出與兩步驟身分登入
+      // ===========================
+      function enterDemoMode() {
+        isDemoMode = true;
+        isLocalRoom = false;
+        currentRoomCode = 'DEMO0000';
+        roomData = normalizeRoomData({ roomCode: 'DEMO0000', familyName: '沙盒體驗家庭', parentPin: '1234' });
+        document.getElementById('welcome-screen').classList.add('hidden');
+        showIdentityScreen();
+      }
+
+      function attachCloudRoom(code, initialData) {
+        if (roomUnsubscribe) { roomUnsubscribe(); roomUnsubscribe = null; }
+        isDemoMode = false;
+        isLocalRoom = false;
+        currentRoomCode = code;
+        roomData = normalizeRoomData(initialData);
+        document.getElementById('welcome-screen').classList.add('hidden');
+
+        if (fb && currentUser) {
+          roomUnsubscribe = fb.onSnapshot(
+            getRoomDocRef(code),
+            (snap) => {
+              if (snap.exists()) {
+                roomData = normalizeRoomData(snap.data());
+                renderAll();
+              }
+            },
+            (err) => {
+              showToast('雲端同步中斷，已切換離線檢視', 'error');
+            }
+          );
+        }
+        tryAutoRememberLogin() || showIdentityScreen();
+      }
+
+      function attachLocalRoom(code, data) {
+        if (roomUnsubscribe) { roomUnsubscribe(); roomUnsubscribe = null; }
+        isDemoMode = false;
+        isLocalRoom = true;
+        currentRoomCode = code;
+        roomData = normalizeRoomData(data);
+        saveLocalRoom(code, roomData);
+        document.getElementById('welcome-screen').classList.add('hidden');
+        tryAutoRememberLogin() || showIdentityScreen();
+      }
+
+      function tryAutoRememberLogin() {
+        if (isDemoMode || !currentRoomCode) return false;
+        try {
+          const saved = safeStorage.get(STORAGE_PREFIX + 'id_' + currentRoomCode);
+          if (!saved) return false;
+          const parsed = JSON.parse(saved);
+          if (parsed.role === 'kid' && roomData.members.some(m => m.id === parsed.memberId)) {
+            completeIdentityLogin(parsed, false);
+            return true;
+          }
+        } catch (e) {}
+        return false;
+      }
+
+      function leaveRoom() {
+        if (roomUnsubscribe) { roomUnsubscribe(); roomUnsubscribe = null; }
+        resetFocusTimer();
+        stopTabletTick();
+        currentRoomCode = null;
+        roomData = null;
+        currentIdentity = null;
+        isDemoMode = false;
+        isLocalRoom = false;
+        document.getElementById('app-screen').classList.add('hidden');
+        document.getElementById('identity-screen').classList.add('hidden');
+        document.getElementById('welcome-screen').classList.remove('hidden');
+        document.getElementById('welcome-wizard-view').classList.add('hidden');
+        document.getElementById('welcome-main-view').classList.remove('hidden');
+      }
+
+      function showIdentityScreen() {
+        resetFocusTimer();
+        document.getElementById('app-screen').classList.add('hidden');
+        document.getElementById('identity-screen').classList.remove('hidden');
+        document.getElementById('id-screen-room-badge').textContent = isDemoMode ? '🧪 沙盒體驗模式' : `房間代碼：${currentRoomCode}`;
+        document.getElementById('id-screen-family-name').textContent = `${roomData.familyName} — 請選擇身分`;
+        document.getElementById('id-demo-pins').classList.toggle('hidden', !isDemoMode);
+
+        const grid = document.getElementById('identity-grid');
+        grid.innerHTML = '';
+
+        roomData.members.forEach(m => {
+          const needPin = roomData.settings.requireKidPin && !!m.pin;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'id-card';
+          btn.innerHTML = `
+            <span class="id-avatar">${m.avatar}</span>
+            <span class="id-name">${m.name}</span>
+            <span class="id-sub">${m.grade} ${needPin ? '🔒' : ''}</span>
+          `;
+          btn.onclick = () => {
+            if (needPin) {
+              openPinModal({ role: 'kid', memberId: m.id, expectedPin: m.pin, title: `🔐 ${m.name} 個人 PIN 碼`, hint: isDemoMode ? `測試密碼：${m.pin}` : '' });
+            } else {
+              pendingKidConfirm = m;
+              document.getElementById('kcm-avatar').textContent = m.avatar;
+              document.getElementById('kcm-title').textContent = `確定是「${m.name}」本人嗎？`;
+              document.getElementById('kid-confirm-modal').classList.remove('hidden');
+            }
+          };
+          grid.appendChild(btn);
+        });
+
+        // 家長卡片
+        const pBtn = document.createElement('button');
+        pBtn.type = 'button';
+        pBtn.className = 'id-card parent';
+        pBtn.innerHTML = `
+          <span class="id-avatar">🛡️</span>
+          <span class="id-name">家長管理員</span>
+          <span class="id-sub">審核與設定 🔒</span>
+        `;
+        pBtn.onclick = () => {
+          openPinModal({ role: 'parent', expectedPin: roomData.parentPin, title: '🔐 輸入家長管理密碼', hint: isDemoMode ? '沙盒家長密碼：1234' : '' });
+        };
+        grid.appendChild(pBtn);
+      }
+
+      function openPinModal(target) {
+        pinTarget = target;
+        enteredPin = '';
+        updatePinDots();
+        document.getElementById('pin-modal-title').textContent = target.title;
+        document.getElementById('pin-error-msg').classList.add('hidden');
+        const hintEl = document.getElementById('pin-demo-hint');
+        if (target.hint) { hintEl.textContent = target.hint; hintEl.classList.remove('hidden'); }
+        else { hintEl.classList.add('hidden'); }
+        document.getElementById('pin-modal').classList.remove('hidden');
+      }
+
+      function completeIdentityLogin(identity, saveRemember = true) {
+        currentIdentity = identity;
+        if (saveRemember && !isDemoMode && currentRoomCode) {
+          const remember = document.getElementById('chk-remember-identity').checked;
+          if (remember && identity.role === 'kid') {
+            safeStorage.set(STORAGE_PREFIX + 'id_' + currentRoomCode, JSON.stringify(identity));
+          } else {
+            safeStorage.remove(STORAGE_PREFIX + 'id_' + currentRoomCode);
+          }
+        }
+        document.getElementById('identity-screen').classList.add('hidden');
+        document.getElementById('app-screen').classList.remove('hidden');
+        window.switchView(identity.role === 'parent' ? 'parent' : 'overview');
+        startTabletTick();
+        renderAll();
+      }
+
+      function getActiveKid() {
+        if (!roomData || !currentIdentity || currentIdentity.role !== 'kid') return null;
+        return roomData.members.find(m => m.id === currentIdentity.memberId) || null;
+      }
+
+      // ===========================
+      // 視圖切換
+      // ===========================
+      window.switchView = function (view) {
+        if (!currentIdentity) return;
+        if (view === 'parent' && currentIdentity.role !== 'parent') {
+          openPinModal({ role: 'parent', expectedPin: roomData.parentPin, title: '🔐 切換至家長管理員', hint: isDemoMode ? '沙盒家長密碼：1234' : '' });
+          return;
+        }
+        if (currentIdentity.role === 'parent' && ['desk', 'tasks', 'rewards'].includes(view)) {
+          view = 'overview';
+        }
+        currentView = view;
+        ['overview', 'desk', 'tasks', 'rewards', 'logs', 'parent'].forEach(v => {
+          document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
+        });
+        document.querySelectorAll('#bottom-nav .nav-item').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.nav === view);
+        });
+        if (view === 'parent') renderParentPanel();
+        renderAll();
+      };
+
+      // ===========================
+      // 畫面渲染（統一 4 指標）
+      // ===========================
+      function renderAll() {
+        if (!roomData || !currentIdentity) return;
+        const isParent = currentIdentity.role === 'parent';
+        const kid = getActiveKid();
+
+        // 頂部與體驗橫幅
+        document.getElementById('demo-banner').classList.toggle('hidden', !isDemoMode);
+        document.getElementById('header-family-title').textContent = roomData.familyName;
+        document.getElementById('header-room-label').textContent = isDemoMode ? '沙盒模式：' : '代碼：';
+        document.getElementById('btn-copy-code').textContent = currentRoomCode + (isDemoMode ? '' : ' 📋');
+
+        if (isParent) {
+          document.getElementById('badge-avatar').textContent = '🛡️';
+          document.getElementById('badge-name').textContent = '家長';
+          document.getElementById('badge-role').textContent = '管理員';
+          document.getElementById('nav-logs-label').textContent = '全家存摺';
+        } else if (kid) {
+          document.getElementById('badge-avatar').textContent = kid.avatar;
+          document.getElementById('badge-name').textContent = kid.name;
+          document.getElementById('badge-role').textContent = kid.grade;
+          document.getElementById('nav-logs-label').textContent = '我的存摺';
+        }
+
+        // 小孩專屬分頁顯示控制
+        document.querySelectorAll('.kid-only').forEach(el => el.classList.toggle('hidden', isParent));
+
+        // 待審核紅點
+        const pCount = (roomData.pendingApprovals || []).length;
+        const badge = document.getElementById('nav-pending-badge');
+        badge.textContent = pCount;
+        badge.classList.toggle('hidden', pCount === 0);
+        document.getElementById('ptab-pending-count').textContent = pCount;
+
+        renderOverview();
+        if (kid) {
+          renderDesk(kid);
+          renderTasks(kid);
+          renderRewards(kid);
+        }
+        renderLogs();
+        if (isParent && currentView === 'parent') renderParentPanel();
+      }
+
+      function renderOverview() {
+        const grid = document.getElementById('overview-members-grid');
+        grid.innerHTML = '';
+        const now = Date.now();
+        const myId = currentIdentity.role === 'kid' ? currentIdentity.memberId : null;
+
+        roomData.members.forEach(m => {
+          const isMe = m.id === myId;
+          const days = getDaysUntil(m.examDate);
+          const examStr = days === null ? '' : (days > 0 ? `${m.examName} 倒數 ${days} 天` : (days === 0 ? `今日 ${m.examName}` : `${m.examName} 已結束`));
+
+          let liveBadge = '<span class="live-pill live-rest">休息中</span>';
+          if (m.playEndTime && m.playEndTime > now) liveBadge = '<span class="live-pill live-tablet">📱 玩平板中</span>';
+          else if (m.focusEndTime && m.focusEndTime > now) liveBadge = '<span class="live-pill live-focus">⏱️ 專注中</span>';
+
+          const card = document.createElement('div');
+          card.className = 'member-card' + (isMe ? ' is-me' : '');
+          card.innerHTML = `
+            <div class="row-between">
+              <div class="row">
+                <span style="font-size: 32px;">${m.avatar}</span>
+                <div>
+                  <div class="row">
+                    <strong style="font-size: 17px;">${m.name}</strong>
+                    ${isMe ? '<span class="me-pill">★ 我</span>' : ''}
+                  </div>
+                  <div class="row mt-1">
+                    <span class="text-xs text-muted" style="font-weight:700;">${m.grade}</span>
+                    ${liveBadge}
+                  </div>
+                </div>
+              </div>
+              <div class="text-xs" style="color: ${days !== null && days <= 7 && days >= 0 ? 'var(--rose)' : 'var(--text-muted)'}; font-weight: 800; text-align:right;">
+                ${examStr}
+              </div>
+            </div>
+            <div class="metrics-4">
+              <div class="metric-box m-pts"><div class="metric-lbl">🪙 可用點數</div><div class="metric-val">${m.points} 點</div></div>
+              <div class="metric-box m-streak"><div class="metric-lbl">🔥 連續達標</div><div class="metric-val">${m.streak} 天</div></div>
+              <div class="metric-box m-time"><div class="metric-lbl">⏱️ 累計專注</div><div class="metric-val">${formatFocusDuration(m.totalFocusMinutes)}</div></div>
+              <div class="metric-box m-today"><div class="metric-lbl">🎯 今日專注</div><div class="metric-val">${m.todayFocusCount} / ${m.dailyFocusCap} 次</div></div>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+      }
+
+      function renderDesk(kid) {
+        const days = getDaysUntil(kid.examDate);
+        const examStr = days === null ? '尚未設定段考日期' : (days > 0 ? `距離 ${kid.examName} 還有 ${days} 天` : `今天是 ${kid.examName}，加油！`);
+        document.getElementById('desk-card-avatar').textContent = kid.avatar;
+        document.getElementById('desk-card-name').textContent = kid.name;
+        document.getElementById('desk-card-grade').textContent = kid.grade;
+        document.getElementById('desk-card-exam').textContent = examStr;
+        document.getElementById('fs-avatar').textContent = kid.avatar;
+        document.getElementById('fs-name').textContent = kid.name;
+        document.getElementById('fs-exam').textContent = examStr;
+
+        // 統一 4 指標
+        document.getElementById('desk-stat-points').textContent = `${kid.points} 點`;
+        document.getElementById('desk-stat-streak').textContent = `${kid.streak} 天`;
+        document.getElementById('desk-stat-duration').textContent = formatFocusDuration(kid.totalFocusMinutes);
+        document.getElementById('desk-stat-today').textContent = `${kid.todayFocusCount} / ${kid.dailyFocusCap} 次`;
+
+        const capReached = kid.todayFocusCount >= kid.dailyFocusCap;
+        document.getElementById('daily-cap-text').textContent = capReached
+          ? `今日專注給點已達上限（${kid.todayFocusCount}/${kid.dailyFocusCap}），仍可繼續練習`
+          : `今日專注給點進度：${kid.todayFocusCount} / ${kid.dailyFocusCap} 次`;
+        document.getElementById('anti-afk-badge').textContent = roomData.settings.antiAfkEnabled ? '🛡️ 防掛機開啟' : '防掛機關閉';
+
+        updateTimerUI();
+
+        // 任務速覽
+        const preview = document.getElementById('desk-tasks-preview');
+        preview.innerHTML = roomData.tasks.slice(0, 4).map(t => `
+          <div class="item-row">
+            <span class="text-sm" style="font-weight:700;">${t.title}</span>
+            <span class="text-xs" style="color:var(--amber); font-weight:900;">+${t.points}點</span>
+          </div>
+        `).join('');
+      }
+
+      function renderTasks(kid) {
+        document.getElementById('tasks-active-name').textContent = kid.name;
+        const list = document.getElementById('tasks-list');
+        list.innerHTML = '';
+        roomData.tasks.forEach(t => {
+          const isPending = roomData.pendingApprovals.some(p => p.memberId === kid.id && p.taskId === t.id);
+          const row = document.createElement('div');
+          row.className = 'item-row';
+          row.innerHTML = `
+            <div>
+              <div style="font-weight: 800; font-size: 14px;">${t.title}</div>
+              <div class="text-xs" style="color: var(--amber); font-weight: 800;">獎勵 +${t.points} 點</div>
+            </div>
+            <button type="button" class="btn btn-sm ${isPending ? 'btn-soft' : 'btn-primary'}" ${isPending ? 'disabled' : ''}>
+              ${isPending ? '⏳ 審核中' : '提交完成'}
+            </button>
+          `;
+          if (!isPending) {
+            row.querySelector('button').onclick = async (e) => {
+              e.target.disabled = true;
+              const ok = await mutateRoom((d) => {
+                d.pendingApprovals.unshift({
+                  id: 'p_' + Date.now(),
+                  memberId: kid.id,
+                  memberName: kid.name,
+                  taskId: t.id,
+                  taskTitle: t.title,
+                  points: t.points,
+                  timestamp: Date.now()
+                });
+              });
+              if (ok) showToast(`已提交「${t.title}」，等待家長審核！`, 'success');
+            };
+          }
+          list.appendChild(row);
+        });
+      }
+
+      function renderRewards(kid) {
+        document.getElementById('reward-member-label').textContent = `${kid.name} 的可用點數`;
+        document.getElementById('reward-member-points').textContent = kid.points;
+
+        const used = kid.cashUsedThisMonth || 0;
+        const cap = kid.monthlyCashCap ?? 200;
+        const pct = cap > 0 ? Math.min(100, Math.round((used / cap) * 100)) : 100;
+        document.getElementById('cash-cap-label').textContent = cap > 0 ? `NT$ ${used} / ${cap}` : '已關閉現金兌換';
+        const bar = document.getElementById('cash-cap-bar');
+        bar.style.width = pct + '%';
+        bar.className = 'progress-fill' + (pct >= 100 ? ' full' : '');
+
+        const grids = {
+          tablet: document.getElementById('rewards-tablet-grid'),
+          privilege: document.getElementById('rewards-privilege-grid'),
+          cash: document.getElementById('rewards-cash-grid')
+        };
+        Object.values(grids).forEach(g => g.innerHTML = '');
+
+        roomData.rewards.forEach(r => {
+          const cat = grids[r.category] ? r.category : 'privilege';
+          const cashAmount = Number(r.cashAmount) || 0;
+          const overCash = cat === 'cash' && (cap <= 0 || (used + cashAmount > cap));
+          const canAfford = kid.points >= r.cost && !overCash;
+
+          const card = document.createElement('div');
+          card.className = 'reward-card';
+          card.innerHTML = `
+            <div class="row">
+              <span style="font-size: 26px;">${r.icon || '🎁'}</span>
+              <div>
+                <div style="font-weight: 800; font-size: 14px;">${r.title}</div>
+                <div class="text-xs" style="color: var(--amber); font-weight: 800;">需要 ${r.cost} 點</div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm ${canAfford ? 'btn-amber' : 'btn-soft'}" ${canAfford ? '' : 'disabled'}>
+              ${overCash ? '已達上限' : (kid.points < r.cost ? '點數不足' : '兌換')}
+            </button>
+          `;
+          if (canAfford) {
+            card.querySelector('button').onclick = async (e) => {
+              e.target.disabled = true;
+              let newPlayEnd = null;
+              const ok = await mutateRoom((d) => {
+                const target = d.members.find(x => x.id === kid.id);
+                if (!target || target.points < r.cost) return false;
+                if (cat === 'cash' && (target.cashUsedThisMonth + cashAmount > target.monthlyCashCap)) return false;
+                target.points -= r.cost;
+                if (cat === 'cash') target.cashUsedThisMonth += cashAmount;
+                if (cat === 'tablet' && r.minutes) {
+                  newPlayEnd = Date.now() + r.minutes * 60 * 1000;
+                  target.playEndTime = newPlayEnd;
+                  target.playTitle = r.title;
+                }
+                d.logs.unshift({
+                  id: 'l_' + Date.now(),
+                  memberId: target.id,
+                  memberName: target.name,
+                  type: 'redeem',
+                  delta: -r.cost,
+                  reason: `兌換：${r.title}`,
+                  timestamp: Date.now()
+                });
+              });
+              if (ok) {
+                playChime('success');
+                showToast(`成功兌換「${r.title}」！`, 'success');
+                if (newPlayEnd) openTabletModal();
+              }
+            };
+          }
+          grids[cat].appendChild(card);
+        });
+      }
+
+      function renderLogs() {
+        const isParent = currentIdentity.role === 'parent';
+        const filterEl = document.getElementById('log-member-filter');
+        filterEl.classList.toggle('hidden', !isParent);
+        document.getElementById('logs-view-title').textContent = isParent ? '📜 全家存摺明細' : '📜 我的存摺明細';
+
+        if (isParent) {
+          const prev = filterEl.value || 'all';
+          filterEl.innerHTML = '<option value="all">全部成員</option>' +
+            roomData.members.map(m => `<option value="${m.id}">${m.avatar} ${m.name}</option>`).join('');
+          filterEl.value = prev;
+        }
+
+        const targetId = isParent ? (filterEl.value || 'all') : currentIdentity.memberId;
+        const logs = (roomData.logs || []).filter(l => targetId === 'all' || l.memberId === targetId);
+        const list = document.getElementById('logs-list');
+        if (logs.length === 0) {
+          list.innerHTML = '<p class="text-center text-muted text-sm" style="padding: 24px 0;">目前尚無存摺紀錄</p>';
+          return;
+        }
+        list.innerHTML = logs.slice(0, 60).map(l => `
+          <div class="item-row">
+            <div>
+              <div style="font-weight: 800; font-size: 13px;">${l.memberName} · ${l.reason}</div>
+              <div class="text-xs text-muted">${formatLogTime(l.timestamp)}</div>
+            </div>
+            <div style="font-weight: 900; font-size: 15px; color: ${l.delta >= 0 ? 'var(--emerald)' : 'var(--rose)'};">
+              ${l.delta > 0 ? '+' + l.delta : l.delta} 點
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // ===========================
+      // 專注番茄鐘（時間戳 ＋ 12 秒防掛機）
+      // ===========================
+      function updateTimerUI() {
+        const text = formatTime(focusRemainingSec);
+        document.getElementById('timer-display').textContent = text;
+        document.getElementById('fs-timer-display').textContent = text;
+        const ratio = focusPresetSec > 0 ? (focusRemainingSec / focusPresetSec) : 0;
+        document.getElementById('timer-progress-ring').setAttribute('stroke-dashoffset', String(603.185 * (1 - ratio)));
+        document.getElementById('timer-status-label').textContent = focusRunning ? '專注計時中...' : '準備專注';
+        document.getElementById('fs-status').textContent = focusRunning ? '專注計時中...' : '準備專注';
+        document.getElementById('timer-eta-label').textContent = (focusRunning && focusEndTime) ? `預計 ${formatHHMM(focusEndTime)} 結束` : '';
+        document.getElementById('timer-reward-hint').textContent = `完成可得 +${focusPresetPts} 點`;
+        document.getElementById('fs-reward-hint').textContent = `完成可得 +${focusPresetPts} 點`;
+        document.getElementById('timer-toggle-icon').textContent = focusRunning ? '⏸️' : '▶️';
+        document.getElementById('timer-toggle-text').textContent = focusRunning ? '暫停專注' : '開始專注';
+        document.getElementById('btn-fs-toggle').textContent = focusRunning ? '暫停專注' : '開始專注';
+      }
+
+      async function toggleFocusTimer() {
+        const kid = getActiveKid();
+        if (!kid) return;
+        if (focusRunning) {
+          focusRunning = false;
+          clearInterval(focusInterval);
+          focusEndTime = null;
+          updateTimerUI();
+          await mutateRoom(d => {
+            const t = d.members.find(x => x.id === kid.id);
+            if (t) t.focusEndTime = null;
+          });
+        } else {
+          if (focusRemainingSec <= 0) focusRemainingSec = focusPresetSec;
+          focusRunning = true;
+          focusEndTime = Date.now() + focusRemainingSec * 1000;
+          updateTimerUI();
+          mutateRoom(d => {
+            const t = d.members.find(x => x.id === kid.id);
+            if (t) t.focusEndTime = focusEndTime;
+          });
+          clearInterval(focusInterval);
+          focusInterval = setInterval(tickFocusTimer, 300);
+        }
+      }
+
+      function tickFocusTimer() {
+        if (!focusRunning || !focusEndTime) return;
+        const left = Math.ceil((focusEndTime - Date.now()) / 1000);
+        if (left <= 0) {
+          focusRemainingSec = 0;
+          finishFocusSession();
+        } else {
+          focusRemainingSec = left;
+          updateTimerUI();
+        }
+      }
+
+      async function finishFocusSession() {
+        focusRunning = false;
+        clearInterval(focusInterval);
+        focusEndTime = null;
+        focusRemainingSec = focusPresetSec;
+        playChime('success');
+
+        const kid = getActiveKid();
+        if (!kid) return;
+        let earnedPts = 0;
+        await mutateRoom(d => {
+          const target = d.members.find(x => x.id === kid.id);
+          if (!target) return false;
+          target.focusEndTime = null;
+          const underCap = target.todayFocusCount < target.dailyFocusCap;
+          earnedPts = underCap ? focusPresetPts : 0;
+          if (target.todayFocusCount === 0) target.streak += 1;
+          target.todayFocusCount += 1;
+          target.totalFocusMinutes += focusPresetMin;
+          target.points += earnedPts;
+          d.logs.unshift({
+            id: 'l_' + Date.now(),
+            memberId: target.id,
+            memberName: target.name,
+            type: 'earn',
+            delta: earnedPts,
+            reason: underCap ? `專注 ${focusPresetMin} 分鐘達標` : `專注 ${focusPresetMin} 分鐘（已達今日上限）`,
+            timestamp: Date.now()
+          });
+        });
+        updateTimerUI();
+        showInfoModal('🎉', '專注完成！', earnedPts > 0
+          ? `太棒了！已為你入帳 +${earnedPts} 點，累計專注 +${focusPresetMin} 分鐘！`
+          : `完成練習！今日給點次數已達上限，但累計專注時數已為你記錄。`);
+      }
+
+      function resetFocusTimer() {
+        focusRunning = false;
+        clearInterval(focusInterval);
+        focusEndTime = null;
+        focusRemainingSec = focusPresetSec;
+        updateTimerUI();
+      }
+
+      // 離開畫面超過 12 秒防掛機偵測
+      document.addEventListener('visibilitychange', () => {
+        if (!focusRunning || !roomData || !roomData.settings.antiAfkEnabled) return;
+        if (document.hidden) {
+          hiddenSince = Date.now();
+        } else if (hiddenSince) {
+          const awaySec = (Date.now() - hiddenSince) / 1000;
+          hiddenSince = null;
+          if (awaySec > 12) {
+            toggleFocusTimer();
+            showInfoModal('🛡️', '防掛機已自動暫停', `偵測到離開專注畫面約 ${Math.round(awaySec)} 秒，計時器已暫停，回到書桌後再按開始繼續喔！`);
+          }
+        }
+      });
+
+      // ===========================
+      // 平板遊玩精準倒數
+      // ===========================
+      function startTabletTick() {
+        stopTabletTick();
+        tabletInterval = setInterval(updateTabletUI, 500);
+        updateTabletUI();
+      }
+      function stopTabletTick() {
+        if (tabletInterval) { clearInterval(tabletInterval); tabletInterval = null; }
+      }
+      function updateTabletUI() {
+        const kid = getActiveKid();
+        const banner = document.getElementById('active-tablet-banner');
+        if (!kid || !kid.playEndTime) {
+          banner.classList.add('hidden');
+          return;
+        }
+        const leftSec = Math.ceil((kid.playEndTime - Date.now()) / 1000);
+        banner.classList.remove('hidden');
+        document.getElementById('tablet-banner-title').textContent = kid.playTitle || '平板遊玩倒數中';
+        document.getElementById('tablet-banner-eta').textContent = `預計 ${formatHHMM(kid.playEndTime)} 結束`;
+        document.getElementById('tablet-banner-countdown').textContent = leftSec > 0 ? formatTime(leftSec) : '時間到';
+
+        if (!document.getElementById('tablet-timer-modal').classList.contains('hidden')) {
+          document.getElementById('tm-display').textContent = leftSec > 0 ? formatTime(leftSec) : '00:00';
+          document.getElementById('tm-timeup-banner').classList.toggle('hidden', leftSec > 0);
+        }
+        if (leftSec <= 0 && tabletAlarmPlayedEnd !== kid.playEndTime) {
+          tabletAlarmPlayedEnd = kid.playEndTime;
+          playChime('alarm');
+          openTabletModal();
+        }
+      }
+      function openTabletModal() {
+        const kid = getActiveKid();
+        if (!kid || !kid.playEndTime) return;
+        document.getElementById('tm-title').textContent = kid.playTitle || '平板遊玩時間';
+        document.getElementById('tm-subtitle').textContent = `${kid.name} 正在使用平板`;
+        document.getElementById('tm-eta').textContent = formatHHMM(kid.playEndTime);
+        document.getElementById('tablet-timer-modal').classList.remove('hidden');
+        updateTabletUI();
+      }
+
+      // ===========================
+      // 家長後台渲染
+      // ===========================
+      function renderParentPanel() {
+        // 1. 待審核
+        const aList = document.getElementById('parent-approvals-list');
+        if (roomData.pendingApprovals.length === 0) {
+          aList.innerHTML = '<p class="text-center text-muted text-sm" style="padding:20px 0;">目前沒有待審核的任務 🎉</p>';
+        } else {
+          aList.innerHTML = '';
+          roomData.pendingApprovals.forEach(p => {
+            const row = document.createElement('div');
+            row.className = 'item-row';
+            row.innerHTML = `
+              <div>
+                <div style="font-weight:800; font-size:14px;">${p.memberName}：${p.taskTitle}</div>
+                <div class="text-xs" style="color:var(--amber); font-weight:800;">+${p.points} 點 · ${formatLogTime(p.timestamp)}</div>
+              </div>
+              <div class="row">
+                <button type="button" class="btn btn-emerald btn-sm btn-approve">核准</button>
+                <button type="button" class="btn btn-soft btn-sm btn-reject">退回</button>
+              </div>
+            `;
+            row.querySelector('.btn-approve').onclick = async (e) => {
+              e.target.disabled = true;
+              await mutateRoom(d => {
+                const idx = d.pendingApprovals.findIndex(x => x.id === p.id);
+                if (idx === -1) return false;
+                d.pendingApprovals.splice(idx, 1);
+                const m = d.members.find(x => x.id === p.memberId);
+                if (m) {
+                  m.points += p.points;
+                  d.logs.unshift({ id: 'l_' + Date.now(), memberId: m.id, memberName: m.name, type: 'earn', delta: p.points, reason: `任務核准：${p.taskTitle}`, timestamp: Date.now() });
+                }
+              });
+              showToast('已核准並入帳！', 'success');
+            };
+            row.querySelector('.btn-reject').onclick = async (e) => {
+              e.target.disabled = true;
+              await mutateRoom(d => { d.pendingApprovals = d.pendingApprovals.filter(x => x.id !== p.id); });
+              showToast('已退回任務');
+            };
+            aList.appendChild(row);
+          });
+        }
+
+        // 2. 加扣點下拉與成員表單
+        const adjSel = document.getElementById('adj-member');
+        const prevAdj = adjSel.value;
+        adjSel.innerHTML = roomData.members.map(m => `<option value="${m.id}">${m.avatar} ${m.name} (${m.points}點)</option>`).join('');
+        if (prevAdj && roomData.members.some(m => m.id === prevAdj)) adjSel.value = prevAdj;
+
+        const mForm = document.getElementById('parent-members-form');
+        mForm.innerHTML = roomData.members.map((m, idx) => `
+          <div class="stack" data-mid="${m.id}" style="padding: 12px; border-radius: 14px; background: var(--surface-soft); border: 1px solid var(--border);">
+            <div class="row-between">
+              <strong class="text-sm">${m.avatar} 成員 ${idx + 1} · 🪙${m.points}點 🔥${m.streak}天 ⏱️${formatFocusDuration(m.totalFocusMinutes)} 🎯${m.todayFocusCount}/${m.dailyFocusCap}次</strong>
+              ${roomData.members.length > 1 ? `<button type="button" data-del-m="${m.id}" class="text-xs" style="color:var(--rose); font-weight:800;">移除</button>` : ''}
+            </div>
+            <div class="grid-3">
+              <input class="input pm-name" type="text" value="${m.name}" placeholder="綽號" />
+              <input class="input pm-grade" type="text" value="${m.grade}" placeholder="年級" />
+              <input class="input pm-pin" type="text" inputmode="numeric" maxlength="4" value="${m.pin || ''}" placeholder="4碼PIN" style="text-align:center;" />
+            </div>
+            <div class="grid-2">
+              <input class="input pm-exam-name" type="text" value="${m.examName || ''}" placeholder="段考名稱" />
+              <input class="input pm-exam-date" type="date" value="${m.examDate || ''}" />
+            </div>
+          </div>
+        `).join('');
+        mForm.querySelectorAll('[data-del-m]').forEach(btn => {
+          btn.onclick = () => mutateRoom(d => {
+            if (d.members.length <= 1) return false;
+            d.members = d.members.filter(x => x.id !== btn.dataset.delM);
+          });
+        });
+
+        // 3. 任務與獎勵清單
+        const tList = document.getElementById('parent-tasks-list');
+        tList.innerHTML = roomData.tasks.map(t => `
+          <div class="item-row">
+            <span class="text-sm"><strong>${t.title}</strong> (+${t.points}點)</span>
+            <button type="button" data-del-t="${t.id}" class="text-xs" style="color:var(--rose); font-weight:800;">刪除</button>
+          </div>
+        `).join('');
+        tList.querySelectorAll('[data-del-t]').forEach(b => b.onclick = () => mutateRoom(d => { d.tasks = d.tasks.filter(x => x.id !== b.dataset.delT); }));
+
+        const rList = document.getElementById('parent-rewards-list');
+        rList.innerHTML = roomData.rewards.map(r => `
+          <div class="item-row">
+            <span class="text-sm">${r.icon || '🎁'} <strong>${r.title}</strong> (${r.cost}點)</span>
+            <button type="button" data-del-r="${r.id}" class="text-xs" style="color:var(--rose); font-weight:800;">刪除</button>
+          </div>
+        `).join('');
+        rList.querySelectorAll('[data-del-r]').forEach(b => b.onclick = () => mutateRoom(d => { d.rewards = d.rewards.filter(x => x.id !== b.dataset.delR); }));
+
+        // 4. 設定值同步
+        document.getElementById('cfg-daily-focus-cap').value = roomData.settings.dailyFocusCap ?? 4;
+        document.getElementById('cfg-monthly-cash-cap').value = roomData.settings.monthlyCashCap ?? 200;
+        document.getElementById('toggle-kid-pin').checked = !!roomData.settings.requireKidPin;
+        document.getElementById('toggle-anti-afk').checked = !!roomData.settings.antiAfkEnabled;
+      }
+
+      function renderWizardMembers() {
+        const list = document.getElementById('wiz-members-list');
+        list.innerHTML = wizardMembers.map((m, i) => `
+          <div class="row" style="padding: 8px; border-radius: 12px; background: var(--surface-soft);">
+            <span style="font-size: 20px;">${m.avatar}</span>
+            <input class="input wiz-name" data-i="${i}" value="${m.name}" placeholder="綽號" style="padding:7px 10px;" />
+            <input class="input wiz-grade" data-i="${i}" value="${m.grade}" placeholder="年級" style="width:76px; padding:7px 8px;" />
+            <input class="input wiz-pin" data-i="${i}" maxlength="4" inputmode="numeric" value="${m.pin}" placeholder="PIN" style="width:68px; padding:7px 6px; text-align:center;" />
+            ${wizardMembers.length > 1 ? `<button type="button" data-wdel="${i}" style="color:var(--rose); font-weight:900; padding:4px;">✕</button>` : ''}
+          </div>
+        `).join('');
+        list.querySelectorAll('.wiz-name').forEach(el => el.oninput = e => wizardMembers[e.target.dataset.i].name = e.target.value);
+        list.querySelectorAll('.wiz-grade').forEach(el => el.oninput = e => wizardMembers[e.target.dataset.i].grade = e.target.value);
+        list.querySelectorAll('.wiz-pin').forEach(el => el.oninput = e => wizardMembers[e.target.dataset.i].pin = e.target.value.replace(/\D/g, '').slice(0, 4));
+        list.querySelectorAll('[data-wdel]').forEach(el => el.onclick = () => { wizardMembers.splice(Number(el.dataset.wdel), 1); renderWizardMembers(); });
+      }
+
+      function updatePinDots() {
+        document.querySelectorAll('.pin-dot').forEach((d, i) => d.textContent = i < enteredPin.length ? '●' : '');
+      }
+
+      // ===========================
+      // 同步事件綁定（0ms 即時可點）
+      // ===========================
+      function bindEvents() {
+        document.getElementById('cloud-status-pill').onclick = () => {
+          if (cloudState === 'offline') initCloudBackground();
+        };
+
+        document.getElementById('btn-enter-demo').onclick = enterDemoMode;
+        document.getElementById('btn-demo-to-real').onclick = () => {
+          leaveRoom();
+          document.getElementById('welcome-main-view').classList.add('hidden');
+          document.getElementById('welcome-wizard-view').classList.remove('hidden');
+          renderWizardMembers();
+        };
+        document.getElementById('btn-open-wizard').onclick = () => {
+          document.getElementById('welcome-main-view').classList.add('hidden');
+          document.getElementById('welcome-wizard-view').classList.remove('hidden');
+          renderWizardMembers();
+        };
+        document.getElementById('btn-wizard-back').onclick = () => {
+          document.getElementById('welcome-wizard-view').classList.add('hidden');
+          document.getElementById('welcome-main-view').classList.remove('hidden');
+        };
+        document.getElementById('btn-reset-cache').onclick = () => {
+          safeStorage.clearPrefix(STORAGE_PREFIX);
+          showToast('已清除本機快取並重設完成！', 'success');
+        };
+
+        document.getElementById('btn-wiz-add-member').onclick = () => {
+          if (wizardMembers.length >= 6) return showToast('最多 6 位小孩', 'error');
+          wizardMembers.push({ name: `成員${wizardMembers.length + 1}`, avatar: AVATARS[wizardMembers.length % AVATARS.length], grade: '國小', pin: '' });
+          renderWizardMembers();
+        };
+
+        document.getElementById('btn-wizard-submit').onclick = async () => {
+          const familyName = document.getElementById('wiz-family-name').value.trim() || '快樂學習小窩';
+          const p1 = document.getElementById('wiz-pin-1').value.trim();
+          const p2 = document.getElementById('wiz-pin-2').value.trim();
+          if (!/^\d{4}$/.test(p1)) return showToast('請輸入 4 位數純數字家長密碼', 'error');
+          if (p1 === '0000') return showToast('為了安全，不可使用 0000', 'error');
+          if (p1 !== p2) return showToast('兩次密碼不一致', 'error');
+
+          const code = generateRoomCode8();
+          const data = createRoomTemplate(code, p1, wizardMembers, familyName);
+
+          if (fb && currentUser) {
+            try {
+              await withTimeout(fb.setDoc(getRoomDocRef(code), data), 4000, '雲端建房逾時');
+              attachCloudRoom(code, data);
+              showToast(`雲端房間 ${code} 建立成功！`, 'success');
+              return;
+            } catch (e) {}
+          }
+          attachLocalRoom(code, data);
+          showToast(`已以本機模式建立房間 ${code}！`, 'success');
+        };
+
+        document.getElementById('btn-join-room').onclick = async () => {
+          const code = document.getElementById('input-room-code').value.trim().toUpperCase();
+          if (code.length !== 8) return showToast('請輸入完整 8 碼房間代碼', 'error');
+
+          // 先查本機已建房間
+          const localRooms = loadLocalRooms();
+          if (!fb || !currentUser) {
+            if (localRooms[code]) {
+              attachLocalRoom(code, localRooms[code]);
+              showToast(`已開啟本機房間 ${code}`, 'success');
+            } else {
+              showToast('本機找不到此代碼，若為跨裝置房間請先連線雲端', 'error');
+            }
+            return;
+          }
+
+          const btn = document.getElementById('btn-join-room');
+          btn.disabled = true;
+          btn.textContent = '查詢中...';
+          try {
+            const snap = await withTimeout(fb.getDoc(getRoomDocRef(code)), 4000, '查詢逾時，請檢查網路');
+            if (snap.exists()) {
+              attachCloudRoom(code, snap.data());
+              showToast(`成功加入家庭房間 ${code}！`, 'success');
+            } else if (localRooms[code]) {
+              attachLocalRoom(code, localRooms[code]);
+              showToast(`已開啟本機房間 ${code}`, 'success');
+            } else {
+              showToast('查無此 8 碼房間代碼，請確認是否輸入正確', 'error');
+            }
+          } catch (err) {
+            showToast(err.message || '加入房間失敗', 'error');
+          } finally {
+            btn.disabled = false;
+            btn.textContent = '加入';
+          }
+        };
+
+        // 身分切換與複製代碼
+        document.getElementById('btn-id-leave-room').onclick = leaveRoom;
+        document.getElementById('btn-switch-identity').onclick = showIdentityScreen;
+        document.getElementById('btn-copy-code').onclick = () => {
+          if (isDemoMode) return showToast('沙盒模式無法跨裝置分享');
+          const ta = document.createElement('textarea');
+          ta.value = currentRoomCode;
+          document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+          showToast(`已複製房間代碼：${currentRoomCode}`, 'success');
+        };
+
+        // 免密確認 Modal
+        document.getElementById('btn-kcm-cancel').onclick = () => { pendingKidConfirm = null; document.getElementById('kid-confirm-modal').classList.add('hidden'); };
+        document.getElementById('btn-kcm-ok').onclick = () => {
+          if (!pendingKidConfirm) return;
+          const m = pendingKidConfirm; pendingKidConfirm = null;
+          document.getElementById('kid-confirm-modal').classList.add('hidden');
+          completeIdentityLogin({ role: 'kid', memberId: m.id });
+        };
+
+        // PIN 鍵盤
+        document.getElementById('btn-close-pin').onclick = () => { pinTarget = null; document.getElementById('pin-modal').classList.add('hidden'); };
+        document.querySelectorAll('.pin-key').forEach(btn => {
+          btn.onclick = () => {
+            const k = btn.dataset.key;
+            document.getElementById('pin-error-msg').classList.add('hidden');
+            if (k === 'clear') enteredPin = '';
+            else if (k === 'back') enteredPin = enteredPin.slice(0, -1);
+            else if (enteredPin.length < 4) enteredPin += k;
+            updatePinDots();
+            if (enteredPin.length === 4 && pinTarget) {
+              if (enteredPin === pinTarget.expectedPin) {
+                const t = pinTarget; pinTarget = null;
+                document.getElementById('pin-modal').classList.add('hidden');
+                completeIdentityLogin(t.role === 'parent' ? { role: 'parent' } : { role: 'kid', memberId: t.memberId });
+              } else {
+                document.getElementById('pin-error-msg').classList.remove('hidden');
+                enteredPin = '';
+                setTimeout(updatePinDots, 200);
+              }
+            }
+          };
+        });
+
+        // 底部導覽列
+        document.querySelectorAll('#bottom-nav .nav-item').forEach(b => {
+          b.onclick = () => window.switchView(b.dataset.nav);
+        });
+
+        // 番茄鐘按鈕
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+          btn.onclick = () => {
+            resetFocusTimer();
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            focusPresetSec = Number(btn.dataset.sec);
+            focusPresetPts = Number(btn.dataset.pts);
+            focusPresetMin = Number(btn.dataset.min);
+            focusRemainingSec = focusPresetSec;
+            updateTimerUI();
+          };
+        });
+        document.getElementById('btn-timer-toggle').onclick = toggleFocusTimer;
+        document.getElementById('btn-timer-reset').onclick = resetFocusTimer;
+        document.getElementById('btn-fs-toggle').onclick = toggleFocusTimer;
+        document.getElementById('btn-fs-reset').onclick = resetFocusTimer;
+        document.getElementById('btn-fullscreen-desk').onclick = () => document.getElementById('desk-mode-overlay').classList.remove('hidden');
+        document.getElementById('btn-exit-desk').onclick = () => document.getElementById('desk-mode-overlay').classList.add('hidden');
+
+        // 平板倒數 Modal
+        document.getElementById('btn-open-tablet-modal').onclick = openTabletModal;
+        document.getElementById('btn-tm-minimize').onclick = () => document.getElementById('tablet-timer-modal').classList.add('hidden');
+        document.getElementById('btn-tm-end').onclick = async () => {
+          const kid = getActiveKid();
+          if (kid) {
+            await mutateRoom(d => {
+              const t = d.members.find(x => x.id === kid.id);
+              if (t) { t.playEndTime = null; t.playTitle = ''; }
+            });
+          }
+          document.getElementById('tablet-timer-modal').classList.add('hidden');
+        };
+
+        document.getElementById('btn-close-info-modal').onclick = () => document.getElementById('info-modal').classList.add('hidden');
+        document.getElementById('log-member-filter').onchange = renderLogs;
+
+        // 家長後台分頁與操作
+        document.getElementById('btn-lock-parent').onclick = showIdentityScreen;
+        document.querySelectorAll('.subtab').forEach(btn => {
+          btn.onclick = () => {
+            const t = btn.dataset.ptab;
+            document.querySelectorAll('.subtab').forEach(b => b.classList.toggle('active', b === btn));
+            ['approvals', 'members', 'items', 'settlement', 'settings'].forEach(p => {
+              document.getElementById('ppanel-' + p).classList.toggle('hidden', p !== t);
+            });
+          };
+        });
+
+        document.getElementById('btn-adj-submit').onclick = async () => {
+          const mId = document.getElementById('adj-member').value;
+          const pts = parseInt(document.getElementById('adj-points').value, 10);
+          const reason = document.getElementById('adj-reason').value.trim() || (pts >= 0 ? '家長獎勵' : '家長扣點');
+          if (isNaN(pts) || pts === 0) return showToast('請輸入有效點數', 'error');
+          const ok = await mutateRoom(d => {
+            const m = d.members.find(x => x.id === mId);
+            if (!m) return false;
+            m.points = Math.max(0, m.points + pts);
+            d.logs.unshift({ id: 'l_' + Date.now(), memberId: m.id, memberName: m.name, type: 'manual', delta: pts, reason, timestamp: Date.now() });
+          });
+          if (ok) {
+            document.getElementById('adj-points').value = '';
+            document.getElementById('adj-reason').value = '';
+            showToast('點數已更新！', 'success');
+          }
+        };
+
+        document.getElementById('btn-parent-add-member').onclick = async () => {
+          if (roomData.members.length >= 6) return showToast('最多支援 6 位小孩', 'error');
+          await mutateRoom(d => {
+            const idx = d.members.length;
+            d.members.push({
+              id: 'm_' + Date.now(),
+              name: `成員${idx + 1}`,
+              avatar: AVATARS[idx % AVATARS.length],
+              grade: '國小',
+              pin: '',
+              points: 0, streak: 0, totalFocusMinutes: 0,
+              todayFocusCount: 0, lastFocusDate: getTodayStr(),
+              dailyFocusCap: d.settings.dailyFocusCap,
+              monthlyCashCap: d.settings.monthlyCashCap,
+              cashUsedThisMonth: 0, cashMonth: getMonthStr(),
+              examName: '段考', examDate: addDaysStr(21),
+              focusEndTime: null, playEndTime: null, playTitle: ''
+            });
+          });
+          showToast('已新增成員！', 'success');
+        };
+
+        document.getElementById('btn-save-members').onclick = async () => {
+          const cards = document.querySelectorAll('#parent-members-form > div[data-mid]');
+          const updates = {};
+          cards.forEach(c => {
+            updates[c.dataset.mid] = {
+              name: c.querySelector('.pm-name').value.trim() || '成員',
+              grade: c.querySelector('.pm-grade').value.trim() || '國小',
+              pin: c.querySelector('.pm-pin').value.replace(/\D/g, '').slice(0, 4),
+              examName: c.querySelector('.pm-exam-name').value.trim() || '段考',
+              examDate: c.querySelector('.pm-exam-date').value
+            };
+          });
+          await mutateRoom(d => {
+            d.members.forEach(m => { if (updates[m.id]) Object.assign(m, updates[m.id]); });
+          });
+          showToast('成員設定已儲存！', 'success');
+        };
+
+        document.getElementById('btn-add-task').onclick = async () => {
+          const title = document.getElementById('new-task-title').value.trim();
+          const pts = parseInt(document.getElementById('new-task-pts').value, 10) || 10;
+          if (!title) return showToast('請輸入任務名稱', 'error');
+          await mutateRoom(d => { d.tasks.push({ id: 't_' + Date.now(), title, points: Math.max(1, pts) }); });
+          document.getElementById('new-task-title').value = '';
+          showToast('已新增任務！', 'success');
+        };
+
+        document.getElementById('btn-add-reward').onclick = async () => {
+          const title = document.getElementById('new-reward-title').value.trim();
+          const cat = document.getElementById('new-reward-cat').value;
+          const cost = parseInt(document.getElementById('new-reward-cost').value, 10) || 10;
+          const extra = parseInt(document.getElementById('new-reward-extra').value, 10) || 15;
+          if (!title) return showToast('請輸入獎勵名稱', 'error');
+          const icon = cat === 'tablet' ? '📱' : (cat === 'cash' ? '💵' : '🎟️');
+          await mutateRoom(d => {
+            d.rewards.push({
+              id: 'r_' + Date.now(), title, category: cat, cost: Math.max(1, cost), icon,
+              minutes: cat === 'tablet' ? extra : undefined,
+              cashAmount: cat === 'cash' ? extra : undefined
+            });
+          });
+          document.getElementById('new-reward-title').value = '';
+          showToast('已新增獎勵！', 'success');
+        };
+
+        document.getElementById('btn-save-caps').onclick = async () => {
+          const fCap = Math.max(1, parseInt(document.getElementById('cfg-daily-focus-cap').value, 10) || 4);
+          const cCap = Math.max(0, parseInt(document.getElementById('cfg-monthly-cash-cap').value, 10) || 0);
+          await mutateRoom(d => {
+            d.settings.dailyFocusCap = fCap;
+            d.settings.monthlyCashCap = cCap;
+            d.members.forEach(m => { m.dailyFocusCap = fCap; m.monthlyCashCap = cCap; });
+          });
+          showToast('防通膨上限已套用至全員！', 'success');
+        };
+
+        document.getElementById('btn-run-settlement').onclick = async () => {
+          const mode = document.querySelector('input[name="settle-mode"]:checked').value;
+          const capVal = Math.max(0, parseInt(document.getElementById('settle-cap-val').value, 10) || 20);
+          await mutateRoom(d => {
+            d.members.forEach(m => {
+              const oldPts = m.points;
+              let newPts = 0;
+              if (mode === 'half') newPts = Math.ceil(oldPts / 2);
+              else if (mode === 'cap') newPts = Math.min(oldPts, capVal);
+              const diff = newPts - oldPts;
+              m.points = newPts;
+              d.logs.unshift({
+                id: 'l_' + Date.now() + '_' + m.id,
+                memberId: m.id,
+                memberName: m.name,
+                type: 'settlement',
+                delta: diff,
+                reason: `期末結算（原 ${oldPts} → 新 ${newPts} 點）`,
+                timestamp: Date.now()
+              });
+            });
+          });
+          showToast('期末結算完成，歷史紀錄已完整保留！', 'success');
+        };
+
+        document.getElementById('toggle-kid-pin').onchange = (e) => mutateRoom(d => { d.settings.requireKidPin = e.target.checked; });
+        document.getElementById('toggle-anti-afk').onchange = (e) => mutateRoom(d => { d.settings.antiAfkEnabled = e.target.checked; });
+
+        document.getElementById('btn-save-pin').onclick = async () => {
+          const np = document.getElementById('input-new-pin').value.trim();
+          if (!/^\d{4}$/.test(np) || np === '0000') return showToast('請輸入 4 位數字且不可為 0000', 'error');
+          await mutateRoom(d => { d.parentPin = np; });
+          document.getElementById('input-new-pin').value = '';
+          showToast('家長密碼已更新！', 'success');
+        };
+
+        document.getElementById('btn-export-json').onclick = () => {
+          const blob = new Blob([JSON.stringify(roomData, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `family_passbook_${currentRoomCode}_${getTodayStr()}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('已匯出 JSON 備份！', 'success');
+        };
+
+        document.getElementById('input-import-json').onchange = (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = async (ev) => {
+            try {
+              const parsed = normalizeRoomData(JSON.parse(ev.target.result));
+              parsed.roomCode = currentRoomCode;
+              await mutateRoom(d => { Object.assign(d, parsed); });
+              showToast('JSON 備份還原成功！', 'success');
+            } catch (err) {
+              showToast('檔案格式錯誤，無法還原', 'error');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        };
+      }
+
+      // 立即同步啟動 UI，再於背景嘗試連線雲端
+      bindEvents();
+      setTimeout(initCloudBackground, 50);
+    })();
+  </script>
+</body>
+</html>
